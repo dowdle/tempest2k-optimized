@@ -487,6 +487,15 @@ METER equ 0
 SFXLIM equ 0
     .endif
 ;   POWERUP=1 (test aid): the particle laser on every shot (forcelaser in extras.s).
+;   EARLYACK=1: acknowledge the vblank interrupt at its start (earlyack in extras.s).
+    .if ^^defined EARLYACK
+    .else
+EARLYACK equ 0
+    .endif
+    .if EARLYACK
+        .globl intmask
+        .extern earlyack
+    .endif
     .if ^^defined POWERUP
     .else
 POWERUP equ 0
@@ -14450,7 +14459,11 @@ Frame:
         movem.l d0-d5/a0-a2,-(a7)   ; Stash values in d0-d5 and a0-a2
     
         ; Check if we're in a vertical blank or not.
+    .if EARLYACK
+fr:     jsr earlyack               ; move INT1,d0 and acknowledge now (same size)
+    .else
 fr:     move INT1,d0
+    .endif
         move d0,-(a7)              ; Stash some values in the stack so we can restore them later.
         btst #0,d0                 ; Are we in a vertical blank?
         beq CheckTimer             ; If not, skip everything and check for input only.

@@ -18,6 +18,10 @@ METER equ 0
     .else
 SFXLIM equ 0
     .endif
+    .if ^^defined NOTINT
+    .else
+NOTINT equ 0                       ; NOTINT=1: level number only, no speed tint
+    .endif
     .if ^^defined POWERUP
     .else
 POWERUP equ 0
@@ -25,6 +29,10 @@ POWERUP equ 0
     .if ^^defined OVLCACHE
     .else
 OVLCACHE equ 0
+    .endif
+    .if ^^defined EARLYACK
+    .else
+EARLYACK equ 0
     .endif
 
     .if METER
@@ -73,6 +81,10 @@ pic2    equ $820000+$1f400
 OVLRAM  equ $20000
 OVLMAGIC equ $4F564C31             ; 'OVL1': the flags below are valid
     .endif
+    .if EARLYACK
+        .extern intmask
+        .globl  earlyack
+    .endif
 
 .text
     .if METER
@@ -94,6 +106,9 @@ mfok:   lsl #2,d0
         rts
 
 meterbg:
+    .if NOTINT
+        jmp dowf                   ; the original background (no tint)
+    .endif
         tst.l warp_flash           ; warp flash running?
         beq mbgtint
         jmp dowf                   ; then the game's own routine (it returns for us)
@@ -241,6 +256,22 @@ OVLEND  equ OVL8+(($9e0+8+7)&$fff8)
         .long
 ovltab: dc.l fastvector,OVLRAM, xvector,OVL1, demons,OVL2, parrot,OVL3, xparrot,OVL4
         dc.l texter,OVL5, bovine,OVL6, equine,OVL7, equine2,OVL8, 0
+    .endif
+    .if EARLYACK
+; *******************************************************************
+; EARLYACK=1: acknowledge the interrupt at the start of 'Frame' instead of at
+; its end. Until INT2 is written the 68000 outranks the GPU and the blitter on
+; the bus, so they starved through the whole ~5 ms of game logic. Replaces
+; 'move INT1,d0' at 'fr'; the end of 'Frame' still writes INT1/INT2 as before.
+; *******************************************************************
+earlyack:
+        move INT1,d0               ; the move the jsr replaced
+        move d0,d1                 ; d1 is saved by Frame
+        lsl #8,d1                  ; clear bits of the pending sources, as at exxit
+        move.b intmask,d1
+        move d1,INT1
+        move d1,INT2               ; normal bus priorities again
+        rts
     .endif
         .phrase                    ; whole 8-byte phrases, as the linker counts them
 
