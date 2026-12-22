@@ -125,17 +125,20 @@ fpscol: dc.w $8F40,0               ; 0: green
 
     .if SFXLIM
 ; *******************************************************************
-; SFXLIM=N: 'Tink For Spike' (a shot hitting a spike) at most once per N fields.
+; SFXLIM=N: 'Tink For Spike' (a shot hitting a spike) at most once per N fields; 65535: never.
 ; Replaces the 'jsr fox' in 'decspike'. Rapid fire on spikes triggered up to
 ; 19 tinks a second on the 4 effect channels, cutting each other off.
 ; *******************************************************************
 tinkfox:
+    .if SFXLIM=65535               ; SFXLIM=65535: no spike tink at all
+    .else
         move frames,d0
         sub lasttink,d0
         cmp #SFXLIM,d0
         bcs tinkskip               ; fewer than N fields since the last tink
         move frames,lasttink
         jmp fox
+    .endif
 tinkskip:
         clr sfx_pri                ; what fox does after playing
         clr sfx_vol
