@@ -22,6 +22,10 @@ SFXLIM equ 0
     .else
 POWERUP equ 0
     .endif
+    .if ^^defined OVLCACHE
+    .else
+OVLCACHE equ 0
+    .endif
 
     .if METER
         .extern cscreen
@@ -51,6 +55,23 @@ pic2    equ $820000+$1f400
         .extern laser_type
         .extern hilaser
         .globl  forcelaser
+    .endif
+    .if OVLCACHE
+        .extern lastloaded
+        .extern fastvector
+        .extern xvector
+        .extern demons
+        .extern parrot
+        .extern xparrot
+        .extern texter
+        .extern bovine
+        .extern equine
+        .extern equine2
+        .globl  ovlcache
+; DRAM copies of the GPU modules (header + code), each slot phrase aligned.
+; $20000-$25FFF is unused by the game (no bus writes seen there in play).
+OVLRAM  equ $20000
+OVLMAGIC equ $4F564C31             ; 'OVL1': the flags below are valid
     .endif
 
 .text
@@ -160,6 +181,67 @@ flhave: movem.l (a7)+,d0/a0
         tst laser_type             ; the test the jsr replaced
         rts
     .endif
+    .if OVLCACHE
+; *******************************************************************
+; OVLCACHE=1: GPU module reloads copy from DRAM instead of the cartridge.
+; Replaces 'move.l d1,lastloaded' in gpuload (a real reload, a0 = the module
+; in ROM). The first time, the module is copied to its DRAM slot by the 68000;
+; then a0 points at the copy, and gpuload's own blit reads it from DRAM.
+; gpuload restores a0 itself at qrts.
+; *******************************************************************
+ovlcache:
+        move.l d1,lastloaded       ; the move the jsr replaced
+        movem.l d0/d2/a1-a2,-(a7)
+        cmp.l #OVLMAGIC,ovlmagic   ; flags valid? (bss may hold anything at power on)
+        beq ovlok
+        move.l #OVLMAGIC,ovlmagic
+        clr.l ovlhave
+        clr.l ovlhave+4
+        clr.l ovlhave+8
+ovlok:  lea ovltab,a1
+        lea ovlhave,a2
+ovlfind:
+        move.l (a1)+,d0            ; module in ROM, 0 = end of the table
+        beq ovlout                 ; not one of ours: load from the cartridge as before
+        move.l (a1)+,d2            ; its DRAM slot
+        cmp.l d0,d1
+        beq ovlfound
+        addq.l #1,a2
+        bra ovlfind
+ovlfound:
+        tst.b (a2)
+        bne ovlcopied
+        st (a2)                    ; first use: copy header + code to the slot
+        move.l d0,a0
+        move.l d2,a1
+        move.l 4(a0),d0            ; code size in bytes
+        add.l #8+3,d0              ; + header, rounded up to longs
+        lsr.l #2,d0
+        subq.l #1,d0
+ovlcp:  move.l (a0)+,(a1)+
+        dbra d0,ovlcp
+ovlcopied:
+        move.l d2,a0               ; gpuload now blits from DRAM
+ovlout: movem.l (a7)+,d0/d2/a1-a2
+        rts
+
+; module in ROM, its DRAM slot; slot sizes are header + code rounded up to a phrase
+OVL1    equ OVLRAM+(($a82+8+7)&$fff8)
+OVL2    equ OVL1+(($c46+8+7)&$fff8)
+OVL3    equ OVL2+(($e48+8+7)&$fff8)
+OVL4    equ OVL3+(($68a+8+7)&$fff8)
+OVL5    equ OVL4+(($d32+8+7)&$fff8)
+OVL6    equ OVL5+(($2f6+8+7)&$fff8)
+OVL7    equ OVL6+(($a3c+8+7)&$fff8)
+OVL8    equ OVL7+(($b4a+8+7)&$fff8)
+OVLEND  equ OVL8+(($9e0+8+7)&$fff8)
+    .if OVLEND>$26000
+    .error "GPU module copies do not fit below $26000"
+    .endif
+        .long
+ovltab: dc.l fastvector,OVLRAM, xvector,OVL1, demons,OVL2, parrot,OVL3, xparrot,OVL4
+        dc.l texter,OVL5, bovine,OVL6, equine,OVL7, equine2,OVL8, 0
+    .endif
         .phrase                    ; whole 8-byte phrases, as the linker counts them
 
 .bss
@@ -169,4 +251,9 @@ metercol: ds.w 1
     .endif
     .if SFXLIM
 lasttink: ds.w 1
+    .endif
+    .if OVLCACHE
+        .long
+ovlmagic: ds.l 1
+ovlhave: ds.b 12                   ; one flag per module: copied to DRAM
     .endif

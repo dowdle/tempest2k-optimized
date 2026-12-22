@@ -69,6 +69,14 @@
         .globl  bovine
         .globl  equine
         .globl  equine2
+    .if ^^defined OVLCACHE
+    .else
+OVLCACHE equ 0
+    .endif
+    .if OVLCACHE
+        .globl  lastloaded
+        .extern ovlcache
+    .endif
 
 
 ;*======================================================================*
@@ -89,7 +97,11 @@ gpuload:
         move.l a0,d1
         cmp.l d0,d1
         beq qrts                                ;no need to load if already done
+    .if OVLCACHE
+        jsr ovlcache                            ; same move, and a0 = the module's DRAM copy (6 bytes)
+    .else
         move.l d1,lastloaded
+    .endif
 
 
 ;       moveq #8,d0
