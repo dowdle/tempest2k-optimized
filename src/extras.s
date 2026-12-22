@@ -89,6 +89,7 @@ LIVESY  equ 30                     ; lives' row (30-47) is free by then
         .extern dscreen
         .extern frames
         .extern cwave
+        .extern warped
         .extern CopyBlock
         .extern dowf
         .extern warp_flash
@@ -102,6 +103,7 @@ LIVESY  equ 30                     ; lives' row (30-47) is free by then
         .extern cfont
 
 screen3 equ $50000
+LVLY    equ 0                      ; y of the level number on screen3: its top row
 pic2    equ $820000+$1f400
 
     .endif
@@ -218,7 +220,7 @@ showlevel:
         tst lvloff                 ; keypad * turned it off: clear where it was
         beq lvshow
         move #312,d0
-        move #10,d1
+        move #LVLY,d1
         move #32,d2
         move #19,d3
         moveq #0,d4
@@ -227,6 +229,8 @@ showlevel:
         bra lvdone
 lvshow:
     .endif
+        tst warped                 ; not in the bonus levels (the game has cleared the corner
+        bne lvdone                 ; before them, and has the score redrawn after them)
         moveq #0,d6
         move cwave,d6
         add #1,d6
@@ -251,7 +255,7 @@ lvdigit:                           ; d0 digit, d4 x
         move #89,d1
         move #16,d2
         move #19,d3
-        move #10,d5
+        move #LVLY,d5
         movem.l d4/d6,-(a7)
         jsr CopyBlock
         movem.l (a7)+,d4/d6

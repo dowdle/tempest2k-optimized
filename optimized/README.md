@@ -19,7 +19,9 @@ The full write-up with screenshots, measurements and a testing guide is
   68000 fetched every instruction from it. At power-on a small loader now copies the 120 KB of code into unused RAM
   at `$C0000` and starts the game there. The GPU's drawing programs, which the game swaps in six to eight times a
   frame, are reloaded from that copy too. Pictures, music and samples stay in the cartridge.
-- **Level number** at the top right during play, and on the level select screen.
+- **Level number** in the top right corner during play (not in the bonus levels), and on the level select screen.
+- **Bonus level rings** can all be reached: the original's controls stopped at height 40, with rings as high as 64 in
+  the first course and 112 in later ones.
 - **Keypad `#`** turns the spike "tink" sound off and on; **keypad `*`** turns the level number off and on. While
   paused, the setting is shown under "PAUSED".
 - The original cheat still works: hold **A + 1 + 4 + 7** on the "Select Game Type to Play" screen.
@@ -49,6 +51,7 @@ Two rules kept the game intact:
 | `TINKKEY=1` | keypad `#` spike tink off/on; with `METER`, keypad `*` level number off/on | yes |
 | `EVENSEL=1` | the level select screen offers even levels too (12 bytes changed, none added) | yes |
 | `PLAYTIME=1` | time played, without pauses, on the pause and Game Over screens; needs `METER` and `TINKKEY` | yes |
+| `RINGFIX=1` | height limit of the flying bonus levels 120 instead of 40, so every ring can be reached (two numbers) | yes |
 | `TITLE2026=1` | the name Tempest 2026: redrawn title picture and the game type screen. Set by `build-rom.sh` in every build with switches; `-dTITLE2026=0` keeps the original name | yes |
 | `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
 | `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |
@@ -73,7 +76,7 @@ work/
 
 ```sh
 optimized/tools/build-rom.sh retail                       # must print "identical to retail"
-S="-dMETER=1 -dNOTINT=1 -dRAMCODE=1 -dTINKKEY=1 -dEVENSEL=1 -dPLAYTIME=1"
+S="-dMETER=1 -dNOTINT=1 -dRAMCODE=1 -dTINKKEY=1 -dEVENSEL=1 -dPLAYTIME=1 -dRINGFIX=1"
 optimized/tools/build-rom.sh tempest-2026 $S
 optimized/tools/build-rom.sh t2k-plus $S -dTITLE2026=0    # the same with the original name
 optimized/tools/mkpatch.py "Tempest 2000 (World).j64" roms/tempest-2026.j64 tempest-2026   # .bps + .ips

@@ -130,11 +130,11 @@ ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
 </style></head><body>
 
 <h1>Tempest 2026</h1>
-<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 11, December 22, 2026.</p>
-<p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the game exactly as it
+<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 12, December 22, 2026.</p>
+<p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the game as it
 was but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. It also adds
 a level number, the time played, even levels on the level select screen, keypad switches for the spike sound and the
-level number, and a new name on the title screen.</p>
+level number, and a new name on the title screen, and it fixes the bonus level rings that were almost out of reach.</p>
 
 <figure>{img('side-by-side.png', 'Original and optimized side by side on level 59')}
 <figcaption>The same moment of level 59 with the same controller input: original at 23 fps, optimized at 30.
@@ -142,7 +142,7 @@ From the side-by-side video <code>t2k-original-vs-optimized-L59.mp4</code>.</fig
 
 <div class="stats">
 <div class="stat"><b>+51 %</b><span>frame rate in the busiest stretch of level 59 (19.5 to 29.5 fps)</span></div>
-<div class="stat"><b>0</b><span>sounds or game rules changed; built without switches, it is still byte for byte the retail cartridge</span></div>
+<div class="stat"><b>0</b><span>sounds or scoring rules changed; built without switches, it is still byte for byte the retail cartridge</span></div>
 <div class="stat"><b>2 MB</b><span>the same cartridge size as in 1994, with every addition included</span></div>
 </div>
 
@@ -152,13 +152,13 @@ deaths caused by the game falling behind the controller, enemies can be fought o
 power-up, and the large webs no longer need the keypad zoom to be playable.</p>
 
 <h3>The level number</h3>
-<p>The current level is shown at the top right during play, the same digits as the score, ending at the right edge
-of the picture. The level select screen now names the level above the bonus line, spaced like the line below it.
+<p>The current level is shown in the top right corner during play, in the same digits as the score, high enough to
+leave the bonus tokens below it almost free. The bonus levels do not show it. The level select screen now names the level above the bonus line, spaced like the line below it.
 Keypad <b>*</b> turns the number in play off and on (the level select screen always shows it). Pressing * together with # is
 still the game's reset to the title screen.</p>
 <div class="two">
-<figure>{img('plus-busy-3x.png', 'Level 59 in play with the level number at the top right')}
-<figcaption>Level number at the top right during play.</figcaption></figure>
+<figure>{img('level-tokens.png', 'Level 1 in play with the level number above the bonus tokens')}
+<figcaption>Level number in the top right corner, above two bonus tokens.</figcaption></figure>
 <figure>{img('select-level.png', 'Level select screen showing LEVEL 17 above the bonus')}
 <figcaption>"LEVEL 17" above "92800 BONUS" on the level select screen.</figcaption></figure>
 </div>
@@ -179,6 +179,18 @@ screen.</figcaption></figure>
 forward for the picture).</figcaption></figure>
 <figure>{img('over-time.png', 'Game Over screen with the final time')}<figcaption>The final time at Game
 Over.</figcaption></figure>
+</div></div>
+
+<div style="break-inside: avoid"><h3>The rings that were out of reach</h3>
+<p>In the bonus levels where you fly through rings, you must pass within 8 units of a ring's center. The original's
+controls stop climbing (and diving) at 40 units, but the second half of the first course has rings at 48 and 64. The
+only way through was to let go of the pad at full speed just below the limit and coast over it. Two later courses have
+rings at 96 to 112, which even that cannot reach. The limit is now 120, so every ring can be flown through; speed,
+steering and the rings themselves are unchanged.</p>
+<div class="two">
+<figure>{img('ring-old.png', 'Original controls: the ring is above the crosshair')}<figcaption>Original limit: as high as
+holding Up goes, and the ring at 64 passes overhead.</figcaption></figure>
+<figure>{img('ring-new.png', 'New limit: the ring is centered')}<figcaption>New limit: a ring at 64, reached.</figcaption></figure>
 </div></div>
 
 <h3>The spike sound switch</h3>
@@ -303,6 +315,7 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 <tr><td><code>TINKKEY=1</code></td><td>Keypad # turns the spike tink off and on; with <code>METER</code>, keypad * the level number</td><td>yes</td></tr>
 <tr><td><code>EVENSEL=1</code></td><td>Even levels on the level select screen (12 bytes changed, none added)</td><td>yes</td></tr>
 <tr><td><code>PLAYTIME=1</code></td><td>Time played on the pause and Game Over screens</td><td>yes</td></tr>
+<tr><td><code>RINGFIX=1</code></td><td>Every ring of the flying bonus levels can be reached (two numbers changed)</td><td>yes</td></tr>
 <tr><td><code>TITLE2026=1</code></td><td>The name Tempest 2026 on the title and game type screens</td><td>yes (0 keeps "2000")</td></tr>
 <tr><td><code>SFXLIM=N</code></td><td>Spike tink at most once per N fields (65535: never)</td><td>no</td></tr>
 <tr><td><code>OVLCACHE=1</code></td><td>GPU programs reloaded from RAM copies (superseded by <code>RAMCODE</code>)</td><td>no</td></tr>
@@ -313,7 +326,7 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 </table>
 
 <h2>Testing guide</h2>
-<table><tr><th>ROM (test set 11)</th><th>For</th></tr>
+<table><tr><th>ROM (test set 12)</th><th>For</th></tr>
 <tr><td><code>tempest-2026.j64</code></td><td>Normal play: real lives, levels unlock as in the original</td></tr>
 <tr><td><code>t2k-plus.j64</code></td><td>The same game with the original name</td></tr>
 <tr><td><code>tempest-2026-test.j64</code></td><td>Infinite lives, level select from 99 down</td></tr>
@@ -336,7 +349,8 @@ the tint also shows through the see-through webs, so judge looks on the ROMs wit
 <li>Keypad #: the message appears and the tink really goes away and comes back.</li>
 <li>Keypad *: the level number goes away and comes back; * and # together still reset to the title.</li>
 <li>Paused: # and * show their message under "PAUSED", readable on your TV.</li>
-<li>The level number is fully visible at the right edge on your screen.</li>
+<li>The level number is fully visible in the top right corner on your screen, and gone during bonus levels.</li>
+<li>First bonus level, second half: the high rings can be reached by holding Up.</li>
 <li>Busy play: mostly yellow with the tint; orange and red rare.</li>
 <li>The A+1+4+7 cheat: "Excellent!", then Option skips a level and 6 turns on warp (checked in the emulator).</li>
 <li>Longer games of Traditional, Plus and Duel, and a long attract mode: the modes start, play and pause correctly in

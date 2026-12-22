@@ -475,6 +475,7 @@ TESTROM equ 0
 ;   EVENSEL=1: the level select screen offers every level, not only the odd ones.
 ;   TITLE2026=1: the game calls itself Tempest 2026 (title picture and game type menu).
 ;   build-rom.sh sets it for every build with switches, unless told -dTITLE2026=0.
+;   RINGFIX=1: every ring of the flying bonus levels can be reached (height limits of the controls).
 ;   PLAYTIME=1: time played on the pause and game over screens (needs METER and TINKKEY).
     .if ^^defined EVENSEL
     .else
@@ -483,6 +484,10 @@ EVENSEL equ 0
     .if ^^defined TITLE2026
     .else
 TITLE2026 equ 0
+    .endif
+    .if ^^defined RINGFIX
+    .else
+RINGFIX equ 0
     .endif
     .if ^^defined PLAYTIME
     .else
@@ -580,6 +585,7 @@ TINKHOOK equ TINKKEY
         .globl dscreen
         .globl frames
         .globl cwave
+        .globl warped
         .globl CopyBlock
         .globl dowf
         .globl warp_flash
@@ -23954,7 +23960,14 @@ romstart:
         .include "dat/cfont.dat"
 
         dc.l $a00000,0,$1000,$800,$1400000,0,$20000
+    .if RINGFIX
+; iycon, the height control of the flying bonus levels (this table is what Init copies to RAM):
+; limits 960/8 = 120 up and down. Some rings are at 112, and the original's 320/8 = 40 made
+; those above 48 a matter of letting go at full speed and coasting over the limit.
+        dc.l $80000,0,$8000,$2000,$3c00000,-$3c00000,$80000
+    .else
         dc.l $80000,0,$8000,$2000,$1400000,-$1400000,$80000
+    .endif
         dc.l 0,0,$1000,$100,0,0,$40000
         dc.l $10000
         dc.l wave_stack
@@ -24134,7 +24147,11 @@ copstart:
 ;  ***** END OF LONGALIGNED AREA
 
 ixcon:  dc.l $a00000,0,$1000,$800,$1400000,0,$20000
+    .if RINGFIX
+iycon:  dc.l $80000,0,$8000,$2000,$3c00000,-$3c00000,$80000
+    .else
 iycon:  dc.l $80000,0,$8000,$2000,$1400000,-$1400000,$80000
+    .endif
 iacon:  dc.l 0,0,$1000,$100,0,0,$40000
 
 grndvel:dc.l $10000
