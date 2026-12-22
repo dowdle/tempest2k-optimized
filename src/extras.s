@@ -1,6 +1,7 @@
 ; *******************************************************************
-; meter.s: test-ROM instruments for the optimize branch (METER=1).
+; extras.s: added code for the optimize branch, each part behind its switch.
 ; Linked last, in the room the ROM's end fill used, so nothing else moves.
+; METER=1:
 ;  - meterswap: the buffer swap from 'setdb'; picks a background tint for the
 ;    number of fields the new picture took (green 1, yellow 2, orange 3, red 4+)
 ;  - meterbg: replaces 'jsr dowf' in the interrupt: the warp flash while it runs,
@@ -9,7 +10,16 @@
 ;    then the two instructions of 'setlives' that its jsr replaced
 ; *******************************************************************
         .include "jaguar.inc"
+    .if ^^defined METER
+    .else
+METER equ 0
+    .endif
+    .if ^^defined SFXLIM
+    .else
+SFXLIM equ 0
+    .endif
 
+    .if METER
         .extern cscreen
         .extern dscreen
         .extern frames
@@ -24,7 +34,18 @@
 screen3 equ $50000
 pic2    equ $820000+$1f400
 
+    .endif
+    .if SFXLIM
+        .extern fox
+        .extern frames
+        .extern sfx_pri
+        .extern sfx_vol
+        .extern sfx_pitch
+        .globl  tinkfox
+    .endif
+
 .text
+    .if METER
 meterswap:
         move.l cscreen,d1          ; the three moves the jsr replaced
         move.l dscreen,cscreen
@@ -91,8 +112,34 @@ fpscol: dc.w $8F40,0               ; 0: green
         dc.w $FF40,0               ; 2: yellow 30 fps
         dc.w $F840,0               ; 3: orange 20 fps
         dc.w $F040,0               ; 4+: red  15 fps or less
+    .endif
+
+    .if SFXLIM
+; *******************************************************************
+; SFXLIM=N: 'Tink For Spike' (a shot hitting a spike) at most once per N fields.
+; Replaces the 'jsr fox' in 'decspike'. Rapid fire on spikes triggered up to
+; 19 tinks a second on the 4 effect channels, cutting each other off.
+; *******************************************************************
+tinkfox:
+        move frames,d0
+        sub lasttink,d0
+        cmp #SFXLIM,d0
+        bcs tinkskip               ; fewer than N fields since the last tink
+        move frames,lasttink
+        jmp fox
+tinkskip:
+        clr sfx_pri                ; what fox does after playing
+        clr sfx_vol
+        clr.l sfx_pitch
+        rts
+    .endif
         .phrase                    ; whole 8-byte phrases, as the linker counts them
 
 .bss
+    .if METER
 lastfr: ds.w 1
 metercol: ds.w 1
+    .endif
+    .if SFXLIM
+lasttink: ds.w 1
+    .endif

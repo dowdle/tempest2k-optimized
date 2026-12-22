@@ -476,11 +476,26 @@ TESTROM equ 0
     .else
 T2KMAX equ 15
     .endif
-;   METER=1: frame-rate border and level number (code in meter.s, linked last).
-;   The hooks below are the same size as the code they replace.
+;   METER=1: frame-rate tint and level number. SFXLIM=N: spike tink at most once per N fields.
+;   Their code is in extras.s, linked last; the hooks are the same size as what they replace.
     .if ^^defined METER
     .else
 METER equ 0
+    .endif
+    .if ^^defined SFXLIM
+    .else
+SFXLIM equ 0
+    .endif
+    .if SFXLIM
+        .globl fox
+        .globl sfx_pri
+        .globl sfx_vol
+        .globl sfx_pitch
+        .extern tinkfox
+      .if METER
+      .else
+        .globl frames
+      .endif
     .endif
     .if METER
         .globl cscreen
@@ -11966,7 +11981,11 @@ decspike:
         and.l #$1ff,d0
         add.l #524,d0
         move.l d0,sfx_pitch
+    .if SFXLIM
+        jsr tinkfox                ; rate-limited tink (same size)
+    .else
         jsr fox                    ; Play selected sound effect.
+    .endif
         move #2,d0
         bsr doscore
         bsr webinfo
