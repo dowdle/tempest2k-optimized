@@ -54,6 +54,10 @@ EARLYACK equ 0
 RAMCODE equ 0
     .endif
 
+    .if ^^defined NEWWEBS
+    .else
+NEWWEBS equ 0                      ; NEWWEBS=1: new level shapes (webs2026.s)
+    .endif
     .if ^^defined PLAYTIME
     .else
 PLAYTIME equ 0                     ; PLAYTIME=1: time played, on the pause and game over screens
@@ -688,6 +692,14 @@ earlyack:
         move d1,INT1
         move d1,INT2               ; normal bus priorities again
         rts
+    .endif
+    .if NEWWEBS
+        .globl webn1
+        .globl webn2
+        .globl webn3
+        .globl webn4
+        .even
+        .include "webs2026.s"
     .endif
         .phrase                    ; whole 8-byte phrases, as the linker counts them
 

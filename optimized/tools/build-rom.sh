@@ -23,7 +23,7 @@ $AS -fb -isrc $DEFS src/yak.s -o src/bin/yak.cof
 $AS -fb -isrc $DEFS src/yakgpu.s -o src/bin/yakgpu.cof
 $AS -fb -isrc $DEFS src/vidinit.s -o src/bin/vidinit.cof
 EXTRA=""
-case "$DEFS" in *METER=1*|*SFXLIM=*|*POWERUP=1*|*OVLCACHE=1*|*EARLYACK=1*|*RAMCODE=1*|*TINKKEY=1*|*GPWAIT=1*)
+case "$DEFS" in *METER=1*|*SFXLIM=*|*POWERUP=1*|*OVLCACHE=1*|*EARLYACK=1*|*RAMCODE=1*|*TINKKEY=1*|*GPWAIT=1*|*NEWWEBS=1*)
   # extras.s is linked last, in place of the same number of bytes of the end fill
   $AS -fb -isrc $DEFS src/extras.s -o src/bin/extras.cof
   M=$(python3 -I -c "import struct,sys; print(struct.unpack('>I', open(sys.argv[1],'rb').read()[4:8])[0])" src/bin/extras.cof)

@@ -475,6 +475,7 @@ TESTROM equ 0
 ;   EVENSEL=1: the level select screen offers every level, not only the odd ones.
 ;   TITLE2026=1: the game calls itself Tempest 2026 (title picture and game type menu).
 ;   build-rom.sh sets it for every build with switches, unless told -dTITLE2026=0.
+;   NEWWEBS=1: new level shapes in Tempest 2000 mode (webs2026.s; for now levels 1 to 4).
 ;   RINGFIX=1: every ring of the flying bonus levels can be reached (height limits of the controls).
 ;   PLAYTIME=1: time played on the pause and game over screens (needs METER and TINKKEY).
     .if ^^defined EVENSEL
@@ -484,6 +485,16 @@ EVENSEL equ 0
     .if ^^defined TITLE2026
     .else
 TITLE2026 equ 0
+    .endif
+    .if ^^defined NEWWEBS
+    .else
+NEWWEBS equ 0
+    .endif
+    .if NEWWEBS
+        .extern webn1
+        .extern webn2
+        .extern webn3
+        .extern webn4
     .endif
     .if ^^defined RINGFIX
     .else
@@ -23978,7 +23989,11 @@ romstart:
         dc.l wave_stack
         dc.w 3
         dc.l web5,web11,web1,web2,web9,web3,web12,web7,web13,web4,web14,web10,web15,web6,web16,web8
+    .if NEWWEBS
+        dc.l webn1,webn2,webn3,webn4,web9,web3,web18,web19,web20,web4,web14,web10,web17,web6,web16,web22
+    .else
         dc.l web5,web11,web1,web2,web9,web3,web18,web19,web20,web4,web14,web10,web17,web6,web16,web22
+    .endif
         dc.l web24,web23,web27,web25,web21,web28,web29,web30,web32,web33,web34,web35,web36,web37,web26,web31
         dc.l 0
         dc.l o2t1,o2t2,o2s1,o2s2,0,0

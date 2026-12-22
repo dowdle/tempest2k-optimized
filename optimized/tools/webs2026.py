@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Candidate level shapes for Tempest 2026, on the game's own web grid, and a picture of them.
+
+usage: webs2026.py OUT.png [--originals]     (reads ../../src/yak.s for the original webs)
+       webs2026.py --asm                     (writes ../../src/webs2026.s, for the switch NEWWEBS)
+A shape is a list of whole-number points (x to the right, y down, as in yak.s web1..web37);
+each step between two points is one lane. The game's limit seen in the originals: 18 lanes.
+"""
+import math, os, re, sys
+from PIL import Image, ImageDraw, ImageFont
+HERE = os.path.dirname(os.path.realpath(__file__))
+SRC = os.path.join(HERE, '../../src/yak.s')
+
+
+def originals():
+    t = open(SRC, encoding='latin-1').read(); i = t.index('\nweb1:'); out = []
+    for n in range(1, 38):
+        a = t.index(f'\nweb{n}:', i); v = []
+        for l in t[a:a + 6000].split('\n')[1:]:
+            m = re.search(r'dc\.w\s+(.*)', l.split(';')[0])
+            if m:
+                v += [int(x[1:], 16) if x[0] == '$' else int(x) for x in m[1].replace(' ', '').split(',') if x]
+        k = v[0] + 1; p = [(v[2 + 2 * j], v[3 + 2 * j]) for j in range(k + 1)]
+        closed = v[2 + 2 * (k + 1)] != 0
+        out.append((f'web{n}', p[:k], closed))
+    return out
+
+
+# Every lane of the original webs is 2.0 to 2.8 units long (the claw and the enemies are drawn to that
+# size), which leaves 16 steps. They are named like the hours of a clock, with a b c d between them.
+STEP = {12: (0,-2), 1: (1,-2), 'a': (2,-2), 2: (2,-1), 3: (2,0), 4: (2,1), 'b': (2,2), 5: (1,2),
+        6: (0,2), 7: (-1,2), 'c': (-2,2), 8: (-2,1), 9: (-2,0), 10: (-2,-1), 'd': (-2,-2), 11: (-1,-2)}
+
+
+def walk(s, x=0, y=0):
+    p = [(x, y)]
+    for k in s.split():
+        dx, dy = STEP[int(k) if k.isdigit() else k]; x += dx; y += dy; p.append((x, y))
+    return p
+
+
+def place(p):
+    """the middle of the shape at y 8, and at x 8 unless it is symmetric about x 0 already"""
+    xs = [x for x, _ in p]; ys = [y for _, y in p]
+    dx = 8 - (min(xs) + max(xs)) // 2; dy = 8 - (min(ys) + max(ys)) // 2
+    return [(x + dx, y + dy) for x, y in p]
+
+
+def ring(s):
+    p = walk(s); assert p[-1] == p[0], ('does not close', s, p[-1])
+    return place(p[:-1])
+
+
+def line(s):
+    return place(walk(s))
+
+
+def sym(s, first, closed):
+    """right half of a shape; first 0: starts in a point on the axis, 1: in a lane across it"""
+    h = walk(s, first); l = [(-x, y) for x, y in reversed(h)]
+    if closed: assert h[-1][0] in (0, 1), ('does not close', s, h[-1])
+    if closed and h[-1][0] == 0: l = l[1:]
+    if not first: l = l[:-1]
+    return place(h + l if closed else l + h)
+
+
+C, O = True, False
+SHAPES = [
+ # rings
+ ('Heart', sym('1 2 b 6 7 c c', 0, C), C),
+ ('Shamrock', sym('b 6 c 3 b 6 c 10', 1, C), C),
+ ('Hourglass', sym('3 5 7 c b 5 7 9', 1, C), C),
+ ('Crescent', ring('9 8 c 7 6 5 b 4 3 d 11 12 12 1 a'), C),
+ ('Fish', ring('a 2 3 4 4 a 6 6 6 d 8 8 9 10 d'), C),
+ ('Rocket', sym('5 5 6 6 5 5 10 9', 0, C), C),
+ ('Crown', sym('5 5 1 1 6 6 6 8 9', 0, C), C),
+ ('Bat', sym('1 5 2 2 5 7 10 8 8', 0, C), C),
+ ('Hexagon', sym('3 5 5 5 7 7 7 9', 1, C), C),
+ ('Gem', sym('3 3 b c c c', 0, C), C),
+ ('Keyhole', sym('b 6 c 5 5 5 9 9', 1, C), C),
+ ('Bell', sym('b 6 6 b 9 9 7', 1, C), C),
+ ('Butterfly', sym('1 2 4 6 c 5 7 10 11', 0, C), C),
+ ('Lightning', ring('9 9 7 7 3 7 7 3 3 1 1 9 1 1'), C),
+ ('Saw blade', ring('12 12 b 3 3 3 c 6 6 6 d 9 9 9 a 12'), C),
+ ('Six points', sym('5 3 7 5 9 7', 0, C), C),
+ ('Mushroom', sym('4 b 6 10 7 6 5 9', 1, C), C),
+ ('Saucer', sym('b 4 4 8 8 9', 1, C), C),
+ ('Hungry', ring('2 a d 10 8 c 7 6 5 b 4 2 a d 10'), C),
+ ('Bean', sym('4 b 6 7 9 d', 1, C), C),
+ ('House', sym('b b b 9 6 6 9 9', 0, C), C),
+ ('Slant', ring('3 3 3 3 7 7 7 7 9 9 9 9 1 1 1 1'), C),
+ ('Goblet', sym('3 3 6 c 7 6 b 9', 0, C), C),
+ # the year
+ ('Two', line('1 2 3 4 5 7 c c c 3 3 3 3'), O),
+ ('Zero', sym('b 5 6 6 6 7 c', 1, C), C),
+ ('Six', line('8 c 7 7 6 5 4 3 2 1 11 10 9'), O),
+ # open
+ ('Three valleys', sym('2 1 5 4 2 1', 1, O), O),
+ ('Stairs', line('3 6 3 6 3 6 3 6 3 6 3 6 3'), O),
+ ('Pyramid steps', sym('6 3 6 3 6 3 6', 1, O), O),
+ ('Gull', sym('a 2 3 4 b 5', 0, O), O),
+ ('Omega', sym('4 b 6 7 7 3 3', 1, O), O),
+ ('Question', line('1 2 3 4 5 7 c 7 6 6 6'), O),
+ ('Snake', line('10 9 8 7 5 4 4 5 7 8 9 10'), O),
+ ('Zed', line('3 3 3 3 3 c c c c c 3 3 3 3 3'), O),
+ ('Square spiral', line('3 12 12 9 9 9 6 6 6 6 3 3 3 3 3 12 12'), O),
+ ('Saw', line('1 5 1 5 1 5 1 5 1 5 1 5 1 5 1 5'), O),
+ ('Twin peaks', sym('1 1 3 5 5 5 5', 0, O), O),
+ ('Loop', sym('b 6 c 8 8 9 9', 1, O), O),
+ ('Ribbon', sym('b 6 c c 7 7 7', 1, O), O),
+ ('Bathtub', sym('3 3 3 1 12 12 3', 1, O), O),
+]
+
+
+def segs(p, closed):
+    return list(zip(p, p[1:] + p[:1] if closed else p[1:]))
+
+
+def crossings(p, closed):
+    s = segs(p, closed); n = 0
+    o = lambda a, b, c: (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])
+    for i in range(len(s)):
+        for j in range(i + 2, len(s)):
+            if closed and i == 0 and j == len(s) - 1: continue
+            (a, b), (c, d) = s[i], s[j]
+            if o(a,b,c)*o(a,b,d) < 0 and o(c,d,a)*o(c,d,b) < 0: n += 1
+    return n
+
+
+def dense(p, closed):
+    q = []
+    for a, b in segs(p, closed):
+        q += [(a[0]+(b[0]-a[0])*k/6, a[1]+(b[1]-a[1])*k/6) for k in range(6)]
+    if not closed: q.append(p[-1])
+    x0, x1 = min(x for x,_ in q), max(x for x,_ in q); y0, y1 = min(y for _,y in q), max(y for _,y in q)
+    s = max(x1-x0, y1-y0)
+    return [((x-(x0+x1)/2)/s, (y-(y0+y1)/2)/s) for x, y in q]
+
+
+def apart(a, b):
+    """how different two shapes look: mean distance between outlines, in % of their size"""
+    m = 9
+    for f in (1, -1):
+        c = [(f*x, y) for x, y in b]
+        m = min(m, max(sum(min(math.dist(p, q) for q in c) for p in a)/len(a), sum(min(math.dist(p, q) for q in a) for p in c)/len(c)))
+    return 100 * m
+
+
+def check(shapes):
+    org = [(n, dense(p, c)) for n, p, c in originals()]; seen = []
+    for k, (n, p, c) in enumerate(shapes, 1):
+        L = [math.dist(a, b) for a, b in segs(p, c)]; d = dense(p, c); bad = []
+        near = min((apart(d, e), m) for m, e in org + seen); seen.append((n, d))
+        if len(L) > 18: bad.append(f'{len(L)} lanes')
+        if min(L) < 1.9 or max(L) > 2.9: bad.append(f'lanes {min(L):.1f}..{max(L):.1f}')
+        if not all(-4 <= x <= 20 and -3 <= y <= 18 for x, y in p): bad.append('off the grid')
+        if len(set(p)) < len(p): bad.append('repeated point')
+        x = crossings(p, c)
+        if len(shapes) > 1 and x != (n in ('Loop', 'Ribbon')): bad.append(f'crosses {x}')
+        if near[0] < 3.6: bad.append('like ' + near[1])
+        print(f'{k:2} {n:14} {len(L):2} lanes {"ring" if c else "open"} {min(L):.1f}..{max(L):.1f} nearest {near[1]} {near[0]:.1f}', '  <-- ' + ', '.join(bad) if bad else '')
+
+
+DROPPED = {'Crown', 'Bat', 'Mushroom', 'Hungry', 'Goblet', 'Saw', 'Twin peaks', 'Ribbon'}
+LEVELS = ['Heart', 'Butterfly', 'Two', 'Bathtub']      # levels 1, 2, ... of the test ROM
+
+
+def area(p):
+    return sum(a[0]*b[1] - b[0]*a[1] for a, b in zip(p, p[1:] + p[:1]))
+
+
+def asm(names):
+    """the shapes as the game's web data: lanes, start lane, points, ring or open, lane angles, lane colors"""
+    byname = {n: (p, c) for n, p, c in SHAPES}
+    circle = next(p for n, p, c in originals() if n == 'web5')
+    out = ['; Level shapes of Tempest 2026, written by optimized/tools/webs2026.py --asm. Same format as web1 in yak.s.', '']
+    for k, n in enumerate(names, 1):
+        p, c = byname[n]
+        if c and area(p) * area(circle) < 0: p = p[::-1]             # rings run counter-clockwise
+        ys = [y for _, y in p]
+        if not c and max(ys) - min(ys) < 9: p = [(x, y + 14 - max(ys)) for x, y in p]   # low ones sit low, as web1 and web12
+        S = segs(p, c); N = len(S)
+        # start in the lowest lane, the one nearest the middle
+        start = max(range(N), key=lambda i: (S[i][0][1] + S[i][1][1], -abs(S[i][0][0] + S[i][1][0] - 16)))
+        # multiples of 16: a flipper turns in steps until it is exactly at this angle
+        ang = [round(math.atan2(b[1]-a[1], b[0]-a[0]) * 128 / math.pi / 16) * 16 for a, b in S]
+        up = [round(7 * (1 - abs(2*i/(N-1) - 1))) for i in range(N)]
+        col = [(u << 4, u, u * 17, (u << 4) | (7 - u))[k % 4] for u in up]
+        w = lambda v: [f'        dc.w {",".join(map(str, v[i:i+16]))}' for i in range(0, len(v), 16)]
+        q = [z for xy in p + [p[0]] for z in xy] + [-1 if c else 0]
+        out += [f'webn{k}:  dc.w {len(p)-1},{start}          ;{n.lower()}', *w(q), *w(ang), *w(col), '']
+    return '\n'.join(out)
+
+
+SCHEMES = [((20,40,190),(60,110,255)), ((110,15,150),(255,60,60)), ((150,20,20),(255,170,40)), ((15,110,40),(90,255,120)), ((0,95,120),(70,230,255))]
+
+
+def draw(shapes, out, title, cols=8):
+    W, H, A = 300, 312, 2; rows = -(-len(shapes) // cols); top = 92
+    im = Image.new('RGB', (W * cols * A, (H * rows + top) * A), (6, 6, 12)); g = ImageDraw.Draw(im)
+    def font(s, bold=1):
+        for f in (f'/usr/share/fonts/google-noto/NotoSans-{"Bold" if bold else "Regular"}.ttf', '/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf'):
+            if os.path.exists(f): return ImageFont.truetype(f, s * A)
+        return ImageFont.load_default(s * A)
+    g.text((18*A, 12*A), title[0], font=font(30), fill=(255,225,120)); g.text((18*A, 54*A), title[1], font=font(16, 0), fill=(190,190,205))
+    for k, (n, p, c) in enumerate(shapes):
+        ox, oy = k % cols * W, k // cols * H + top
+        g.rectangle([(ox+5)*A, (oy+5)*A, (ox+W-5)*A, (oy+H-5)*A], fill=(0,0,0), outline=(45,45,62), width=A)
+        s = min(13, 262/(max(x for x,_ in p)-min(x for x,_ in p)), 222/(max(y for _,y in p)-min(y for _,y in p)))
+        cx = (min(x for x,_ in p)+max(x for x,_ in p))/2; cy = (min(y for _,y in p)+max(y for _,y in p))/2
+        flat = max(y for _,y in p)-min(y for _,y in p) < 9 and not c
+        near = lambda q: ((ox+W/2+(q[0]-cx)*s)*A, (oy+168+(q[1]-cy)*s+(26 if flat else 0))*A)
+        v = (ox+W/2, oy+168-(40 if flat else 0))
+        far = lambda q: ((v[0]+(q[0]-cx)*s*.16)*A, (v[1]+(q[1]-cy)*s*.16)*A)
+        a, b = SCHEMES[k // cols % len(SCHEMES)]; S = segs(p, c); N = len(S)
+        for i, (q, r) in enumerate(S):
+            t = .35 + .65 * abs(((2*i/N)+.3) % 2 - 1)
+            g.polygon([near(q), near(r), far(r), far(q)], fill=tuple(int(z*t*.75) for z in a))
+        for q, r in S:
+            g.line([far(q), near(q)], fill=b, width=A); g.line([near(q), near(r)], fill=b, width=2*A); g.line([far(q), far(r)], fill=b, width=A)
+        if not c: g.line([far(p[-1]), near(p[-1])], fill=b, width=A)
+        g.text(((ox+14)*A, (oy+9)*A), str(k+1), font=font(22), fill=(255,255,255))
+        g.text(((ox+50)*A, (oy+13)*A), n, font=font(16), fill=(255,225,120))
+        l = f'{N} lanes, {"ring" if c else "open"}'; f = font(13, 0)
+        g.text(((ox+W-14)*A - g.textlength(l, font=f), (oy+15)*A), l, font=f, fill=(165,165,185))
+    im.resize((im.width//A, im.height//A), Image.LANCZOS).save(out)
+
+
+if __name__ == '__main__':
+    if '--asm' in sys.argv:
+        open(os.path.join(HERE, '../../src/webs2026.s'), 'w').write(asm(LEVELS))
+    elif '--originals' in sys.argv:
+        o = originals(); L = [math.dist(a, b) for _, p, c in o for a, b in segs(p, c)]; L.sort()
+        print('original lanes: count', min(len(segs(p, c)) for _, p, c in o), '..', max(len(segs(p, c)) for _, p, c in o), 'length', [round(L[int(len(L)*q)], 1) for q in (0, .02, .5, .98, .999)])
+        draw(o, sys.argv[1], ('Original webs', 'yak.s web1 to web37'))
+    else:
+        check(SHAPES)
+        draw(SHAPES, sys.argv[1], ('Tempest 2026: 40 candidate level shapes', 'Numbers for picking. Drawn from the exact points the game would use; the colors are only for this picture.'))
