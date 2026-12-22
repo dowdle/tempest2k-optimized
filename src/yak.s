@@ -465,6 +465,18 @@
         .include  'jaguar.inc'
         .extern  VideoIni
 
+;   Test-ROM switches (optimize branch). Retail: TESTROM=0, T2KMAX=15.
+;   TESTROM=1 keeps the lives count from going down.
+;   T2KMAX sets the highest level offered on the level select screen (level = T2KMAX+1).
+    .if ^^defined TESTROM
+    .else
+TESTROM equ 0
+    .endif
+    .if ^^defined T2KMAX
+    .else
+T2KMAX equ 15
+    .endif
+
 ; *******************************************************************
 ; Jump table for the SFX/Tunes module
 ; *******************************************************************
@@ -894,7 +906,7 @@ cram:   clr.l (a0)+
         move.b #9,intmask
         move #0,auto
         move #3,joby
-        move #15,t2k_max           ; Maximum level that can be selected for T2K
+        move #T2KMAX,t2k_max           ; Maximum level that can be selected for T2K
         move #15,trad_max          ; Maximum level that can be selected for Tempest classic.
         jsr INIT_SOUND             ; NEW Synth module
         clr.l d0
@@ -998,7 +1010,7 @@ nnnn:
         beq nrstlvl
         clr cwave
         clr cweb                   ; Key players, always reset the level
-        move #15,t2k_max           ; Maximum level that can be selected for T2K
+        move #T2KMAX,t2k_max           ; Maximum level that can be selected for T2K
         move #15,t2k_high          ; Highest level achieved in Tempest 2000.
         move #15,trad_max          ; Maximum level that can be selected for classic Tempest.
         move #15,trad_high         ; Highest level achieved in classic Tempest.
@@ -1062,7 +1074,7 @@ brdb:   move.l pad_now,d0
         bmi dntrstl                ; If not, start the title sequence.
         clr cwave                  ; Otherwise clear the current wave..
         clr cweb                   ; .. and the current level.
-        move #15,t2k_max           ; Maximum level that can be selected for T2K
+        move #T2KMAX,t2k_max           ; Maximum level that can be selected for T2K
         move #15,t2k_high          ; Highest level achieved in Tempest 2000.
         move #15,trad_max          ; Maximum level that can be selected for classic Tempest.
         move #15,trad_high         ; Highest level achieved in classic Tempest.
@@ -1515,7 +1527,7 @@ stropt: jsr DISABLE_FX             ; any SFX to off
 setauto:clr z                      ; Clear hard reset signal.
         clr cwave                  ; Set current level to 0.
         clr cweb                   ; Set current web to 0.
-        move #15,t2k_max           ; Maximum level that can be selected for T2K
+        move #T2KMAX,t2k_max           ; Maximum level that can be selected for T2K
         move #15,t2k_high          ; Highest level achieved in Tempest 2000.
         move #15,trad_max          ; Maximum level that can be selected for classic Tempest.
         move #15,trad_high         ; always reset these after attract mode
@@ -12820,7 +12832,12 @@ loiter:
         tst dying
         bne rrts
         move #1,ud_score
+    .if TESTROM=0
         sub #1,lives
+    .else
+        tst lives                  ; test ROM: keeps the lives (6 bytes)
+        nop                        ; + 2 = the 8 bytes of sub #1,lives
+    .endif
         bmi killp2
         move #webz-80,12(a6)       ; restart new claw on top of web after godown
         bra set_rezclaw            ; re-rez claw in
@@ -12879,7 +12896,13 @@ snatch_it_away:
         move.l #rrts,routine
     
         ; We've lost a life.
-xquick: sub #1,lives               ; Subtract a life.
+xquick:
+    .if TESTROM=0
+        sub #1,lives               ; Subtract a life.
+    .else
+        tst lives                  ; test ROM: keeps the lives (6 bytes)
+        nop                        ; + 2 = the 8 bytes of sub #1,lives
+    .endif
         clr _pauen                 ; Disable pausing.
         clr pauen                  ; Disable pausing.
         move #1,term               ; Signal to exit mainloop.
