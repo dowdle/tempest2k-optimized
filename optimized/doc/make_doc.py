@@ -130,11 +130,11 @@ ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
 </style></head><body>
 
 <h1>Tempest 2000, optimized</h1>
-<p class="meta">What changed, how it was measured, and how to test it. Test set 9c, December 21, 2026.</p>
+<p class="meta">What changed, how it was measured, and how to test it. Test set 11, December 22, 2026.</p>
 <p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the game exactly as it
-was but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. It also adds a
-level number on screen, a level number on the level select screen, and keypad switches for the spike sound and
-the level number.</p>
+was but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. It also adds
+a level number, the time played, even levels on the level select screen, keypad switches for the spike sound and the
+level number, and, as an option, a new name: Tempest 2026.</p>
 
 <figure>{img('side-by-side.png', 'Original and optimized side by side on level 59')}
 <figcaption>The same moment of level 59 with the same controller input: original at 23 fps, optimized at 30.
@@ -142,8 +142,8 @@ From the side-by-side video <code>t2k-original-vs-optimized-L59.mp4</code>.</fig
 
 <div class="stats">
 <div class="stat"><b>+51 %</b><span>frame rate in the busiest stretch of level 59 (19.5 to 29.5 fps)</span></div>
-<div class="stat"><b>0</b><span>pictures, sounds or game rules changed; the retail build is still byte for byte identical</span></div>
-<div class="stat"><b>3</b><span>additions: level number in play and on the level select screen, and keypad switches for it and the spike sound</span></div>
+<div class="stat"><b>0</b><span>sounds or game rules changed; built without switches, it is still byte for byte the retail cartridge</span></div>
+<div class="stat"><b>2 MB</b><span>the same cartridge size as in 1994, with every addition included</span></div>
 </div>
 
 <h2>What a player notices</h2>
@@ -154,8 +154,7 @@ power-up, and the large webs no longer need the keypad zoom to be playable.</p>
 <h3>The level number</h3>
 <p>The current level is shown at the top right during play, the same digits as the score, ending at the right edge
 of the picture. The level select screen now names the level above the bonus line, spaced like the line below it.
-The select screen still offers only odd levels, as the original always did: you can restart from any odd level you
-have reached. Keypad <b>*</b> turns the number in play off and on (the level select screen always shows it). Pressing * together with # is
+Keypad <b>*</b> turns the number in play off and on (the level select screen always shows it). Pressing * together with # is
 still the game's reset to the title screen.</p>
 <div class="two">
 <figure>{img('plus-busy-3x.png', 'Level 59 in play with the level number at the top right')}
@@ -163,6 +162,24 @@ still the game's reset to the title screen.</p>
 <figure>{img('select-level.png', 'Level select screen showing LEVEL 17 above the bonus')}
 <figcaption>"LEVEL 17" above "92800 BONUS" on the level select screen.</figcaption></figure>
 </div>
+
+<div style="break-inside: avoid"><h3>Every level, even ones too</h3>
+<p>The original's level select screen offered only odd levels. It now offers every level up to the highest one you have
+reached, and starts there; without a Key or an earlier game that is levels 1 to 16. Even levels have their own start
+bonus, from the game's own formula. Keys work as before: they store an odd level, so a Key can offer one level less
+than you reached.</p>
+<h3>Time played</h3>
+<p>The pause screen shows how long the current game has lasted, and the Game Over screen shows the final time (in
+Tempest Duel, only the pause screen does). Time spent paused does not count. Hiding "PAUSED" for a clear view of the
+screen hides the time as well.</p>
+<div class="four" style="grid-template-columns: 1fr 1fr 1fr">
+<figure>{img('select-even.png', 'Level select screen showing LEVEL 18')}<figcaption>Level 18 on the level select
+screen.</figcaption></figure>
+<figure>{img('pause-time.png', 'Pause screen with the time played')}<figcaption>Time played while paused (clock set
+forward for the picture).</figcaption></figure>
+<figure>{img('over-time.png', 'Game Over screen with the final time')}<figcaption>The final time at Game
+Over.</figcaption></figure>
+</div></div>
 
 <h3>The spike sound switch</h3>
 <p>Shooting a spike plays a "tink". With the rapid-fire Particle Laser on a spike this reached 19 tinks a second,
@@ -192,6 +209,31 @@ begun. The new keys (# and *) do not overlap the cheat keys.</p>
 <figure>{img('cheat-outtah.png', 'Outta here')}<figcaption>Option: "Outta here!"</figcaption></figure>
 <figure>{img('cheat-next.png', 'On to the next level')}<figcaption>On to level 2.</figcaption></figure>
 </div></div>
+
+<h2 class="page">Tempest 2026: the optional new name</h2>
+<p>Built with <code>TITLE2026=1</code>, the game calls itself Tempest 2026 on the title screen and on the game type
+screen. Without that switch it keeps the original name and picture. It is an unofficial version of Tempest 2000 either
+way, and the Llamasoft credit and the Atari copyright lines stay as they were.</p>
+<h3>Title screen</h3>
+<div class="two" style="width: 74%">
+<figure>{img('title-2000.png', 'Original title screen: Tempest 2000')}<figcaption><b>Original</b> (1994)</figcaption></figure>
+<figure>{img('title-2026.png', 'Altered title screen: Tempest 2026')}<figcaption><b>Altered</b>, at the same
+moment</figcaption></figure>
+</div>
+<p>The digits were redrawn, not just swapped. In the original picture the marble spills over the gold outline, the
+outline has gaps, and a dark ragged fringe around each digit blots out the moving background. The new digits have one
+closed rim and nothing outside it. Their marble comes from the original digits.</p>
+<div class="two" style="width: 74%">
+<figure>{img('title-2000-zoom.png', 'The original 2000 enlarged')}<figcaption>Original, enlarged: spill, gaps and dark
+fringe.</figcaption></figure>
+<figure>{img('title-2026-zoom.png', 'The new 2026 enlarged')}<figcaption>Altered, enlarged: clean to the
+rim.</figcaption></figure>
+</div>
+<h3>Game type screen</h3>
+<div class="two" style="width: 74%">
+<figure>{img('menu-2000.png', 'Original game type screen')}<figcaption><b>Original:</b> "TEMPEST 2000"</figcaption></figure>
+<figure>{img('menu-2026.png', 'Altered game type screen')}<figcaption><b>Altered:</b> "TEMPEST 2026"</figcaption></figure>
+</div>
 
 <h2 class="page">The speed-up</h2>
 <p>All measurements come from Budfolk's jagemu in exact timing mode, which models the Jaguar's bus and was checked
@@ -259,6 +301,9 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 <tr><td><code>METER=1</code></td><td>Level number in play and on the level select screen</td><td>yes</td></tr>
 <tr><td><code>NOTINT=1</code></td><td>Leaves out the speed tint of <code>METER</code></td><td>yes</td></tr>
 <tr><td><code>TINKKEY=1</code></td><td>Keypad # turns the spike tink off and on; with <code>METER</code>, keypad * the level number</td><td>yes</td></tr>
+<tr><td><code>EVENSEL=1</code></td><td>Even levels on the level select screen (12 bytes changed, none added)</td><td>yes</td></tr>
+<tr><td><code>PLAYTIME=1</code></td><td>Time played on the pause and Game Over screens</td><td>yes</td></tr>
+<tr><td><code>TITLE2026=1</code></td><td>The name Tempest 2026 on the title and game type screens</td><td>only in tempest-2026</td></tr>
 <tr><td><code>SFXLIM=N</code></td><td>Spike tink at most once per N fields (65535: never)</td><td>no</td></tr>
 <tr><td><code>OVLCACHE=1</code></td><td>GPU programs reloaded from RAM copies (superseded by <code>RAMCODE</code>)</td><td>no</td></tr>
 <tr><td><code>ROM5=1</code></td><td>Faster cartridge timing in the header; MiSTer only</td><td>no</td></tr>
@@ -268,10 +313,11 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 </table>
 
 <h2>Testing guide</h2>
-<table><tr><th>ROM (test set 9c)</th><th>For</th></tr>
-<tr><td><code>t2k-plus.j64</code></td><td>Normal play: real lives, levels unlock as in the original</td></tr>
-<tr><td><code>t2k-plus-test.j64</code></td><td>Infinite lives, level select from 99 down</td></tr>
-<tr><td><code>t2k-plus-tint-test.j64</code></td><td>The same with the speed tint, for judging speed by eye</td></tr>
+<table><tr><th>ROM (test set 11)</th><th>For</th></tr>
+<tr><td><code>tempest-2026.j64</code></td><td>Normal play: real lives, levels unlock as in the original</td></tr>
+<tr><td><code>t2k-plus.j64</code></td><td>The same game with the original name</td></tr>
+<tr><td><code>tempest-2026-test.j64</code></td><td>Infinite lives, level select from 99 down</td></tr>
+<tr><td><code>tempest-2026-tint-test.j64</code></td><td>The same with the speed tint, for judging speed by eye</td></tr>
 </table>
 <div style="break-inside: avoid"><h3>Reading the speed tint</h3>
 <p>The tint test ROM colors the black background by how long the last picture took. Colors are judged on dark areas;
@@ -284,15 +330,17 @@ the tint also shows through the see-through webs, so judge looks on the ROMs wit
 </div></div>
 <h3>What to check</h3>
 <ul>
-<li>Level select: the LEVEL number matches the level you start on.</li>
+<li>Level select: the LEVEL number matches the level you start on, on even levels too.</li>
+<li>Time played: it does not move while paused, agrees with a watch over a long game, and is readable on your TV.</li>
+<li>Title screen: the 2026 looks clean on your screen. A Key still works.</li>
 <li>Keypad #: the message appears and the tink really goes away and comes back.</li>
 <li>Keypad *: the level number goes away and comes back; * and # together still reset to the title.</li>
 <li>Paused: # and * show their message under "PAUSED", readable on your TV.</li>
 <li>The level number is fully visible at the right edge on your screen.</li>
 <li>Busy play: mostly yellow with the tint; orange and red rare.</li>
 <li>The A+1+4+7 cheat: "Excellent!", then Option skips a level and 6 turns on warp (checked in the emulator).</li>
-<li>The other game modes (Traditional, Plus, Duel) and a long attract mode: these are not yet checked against the
-RAM used by the code copy.</li>
+<li>Longer games of Traditional, Plus and Duel, and a long attract mode: the modes start, play and pause correctly in
+the emulator, but only a few seconds of each were checked.</li>
 </ul>
 <div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block and start on the GameDrive, the MiSTer and
 BigPEmu. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
