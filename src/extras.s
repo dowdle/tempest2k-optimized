@@ -90,6 +90,11 @@ LIVESY  equ 30                     ; lives' row (30-47) is free by then
         .extern frames
         .extern cwave
         .extern warped
+        .extern makepyr
+        .extern ppyr
+        .extern pc_1
+        .extern pc_2
+        .extern WaitBlit
         .extern CopyBlock
         .extern dowf
         .extern warp_flash
@@ -103,6 +108,9 @@ LIVESY  equ 30                     ; lives' row (30-47) is free by then
         .extern cfont
 
 screen3 equ $50000
+TOKX    equ 320                    ; the first bonus token: its middle, and a row of it that is
+TOKY    equ 24                     ; below the level number
+TOKPIX  equ TOKY*384+TOKX*2+screen3  ; that pixel (rmac works strictly from left to right)
 LVLY    equ 0                      ; y of the level number on screen3: its top row
 pic2    equ $820000+$1f400
 
@@ -219,6 +227,9 @@ showlevel:
     .if TINKKEY
         tst lvloff                 ; keypad * turned it off: clear where it was
         beq lvshow
+        tst lvdrawn                ; only once: clearing at every score change would also cut
+        beq lvdone                 ; into a bonus token drawn there since
+        clr lvdrawn
         move #312,d0
         move #LVLY,d1
         move #32,d2
@@ -226,11 +237,30 @@ showlevel:
         moveq #0,d4
         lea screen3,a0
         jsr BlitBlock
+; The first bonus token reaches up into that rectangle. If it is there (a pixel of it below the
+; number is set), draw it again, the way showscore does.
+        jsr WaitBlit
+        tst TOKPIX
+        beq lvdone
+        move.l gpu_screen,-(a7)
+        move.l #screen3,gpu_screen
+        move #TOKX,d6
+        move #31,d0
+        move #20,d1
+        move #20,d7
+        move.l #$40000,pc_1
+        move.l #$560100,pc_2
+        jsr makepyr
+        jsr ppyr
+        move.l (a7)+,gpu_screen
         bra lvdone
 lvshow:
     .endif
         tst warped                 ; not in the bonus levels (the game has cleared the corner
         bne lvdone                 ; before them, and has the score redrawn after them)
+    .if TINKKEY
+        move #1,lvdrawn
+    .endif
         moveq #0,d6
         move cwave,d6
         add #1,d6
@@ -681,6 +711,7 @@ timebuf: ds.b 28
     .endif
     .if METER
 lvltxt: ds.b 12
+lvdrawn: ds.w 1                    ; the level number is on screen3
     .endif
     .if OVLCACHE
         .long

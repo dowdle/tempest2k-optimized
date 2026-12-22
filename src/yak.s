@@ -586,6 +586,11 @@ TINKHOOK equ TINKKEY
         .globl frames
         .globl cwave
         .globl warped
+        .globl makepyr
+        .globl ppyr
+        .globl pc_1
+        .globl pc_2
+        .globl WaitBlit
         .globl CopyBlock
         .globl dowf
         .globl warp_flash

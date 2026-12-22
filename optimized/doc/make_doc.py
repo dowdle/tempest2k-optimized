@@ -130,7 +130,7 @@ ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
 </style></head><body>
 
 <h1>Tempest 2026</h1>
-<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 12, December 22, 2026.</p>
+<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 13, December 22, 2026.</p>
 <p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the game as it
 was but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. It also adds
 a level number, the time played, even levels on the level select screen, keypad switches for the spike sound and the
@@ -326,7 +326,7 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 </table>
 
 <h2>Testing guide</h2>
-<table><tr><th>ROM (test set 12)</th><th>For</th></tr>
+<table><tr><th>ROM (test set 13)</th><th>For</th></tr>
 <tr><td><code>tempest-2026.j64</code></td><td>Normal play: real lives, levels unlock as in the original</td></tr>
 <tr><td><code>t2k-plus.j64</code></td><td>The same game with the original name</td></tr>
 <tr><td><code>tempest-2026-test.j64</code></td><td>Infinite lives, level select from 99 down</td></tr>
