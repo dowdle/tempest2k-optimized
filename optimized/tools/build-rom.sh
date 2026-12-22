@@ -32,7 +32,7 @@ open(p,'wb').write(d[:len(d)-m])" $P $M
   echo "  extras.s: $M bytes, end fill shortened by the same"
   EXTRA=src/bin/extras.cof;;
 esac
-$AS -fb -Isrc src/images_sounds.s -o src/bin/images_sounds.o
+$AS -fb -Isrc $DEFS src/images_sounds.s -o src/bin/images_sounds.o
 $LN -z -e -a 802000 4000 efa8 src/bin/yak.cof src/bin/vidinit.cof src/bin/yakgpu.cof src/bin/images_sounds.o $EXTRA -o t2000.abs >/dev/null
 python3 -I $S/optimized/tools/filefix.py t2000.abs >/dev/null
 ENTRY=802000

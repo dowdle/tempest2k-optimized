@@ -49,6 +49,7 @@ Two rules kept the game intact:
 | `TINKKEY=1` | keypad `#` spike tink off/on; with `METER`, keypad `*` level number off/on | yes |
 | `EVENSEL=1` | the level select screen offers even levels too (12 bytes changed, none added) | next one |
 | `PLAYTIME=1` | time played, without pauses, on the pause and Game Over screens; needs `METER` and `TINKKEY` | next one |
+| `TITLE2026=1` | the game calls itself Tempest 2026: redrawn title picture and the game type screen; leave it out for the original name | optional |
 | `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
 | `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |
 | `POWERUP=1` | test aid: the Particle Laser on every shot | no |
@@ -86,6 +87,7 @@ BigPEmu.
 | `tools/build-rom.sh` | build a ROM with switches; second link and `rebase.py` for `RAMCODE` |
 | `tools/rebase.py` | points every code reference at the RAM copy (found by linking twice and comparing) |
 | `tools/mkpatch.py` | BPS and IPS patches, verified by applying them again |
+| `tools/make_2026.py` | draws the "2026" title picture from the marble of the original |
 | `tools/play.py` | drive `jagrun --agent` through the menus into a level |
 | `tools/bot.py` | a memory-reading player: aims at the enemy nearest the rim, logs its buttons for replay |
 | `tools/profile.py`, `gpuloads.py`, `gpuwaits.py`, `isrtime.py` | the measurements behind the changes |

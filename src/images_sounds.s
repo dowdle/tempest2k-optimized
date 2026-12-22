@@ -55,7 +55,15 @@
 .incbin "images/beasty4.cry"
 .incbin "images/beasty5.cry"
 .incbin "images/beasty6.cry"
+    .if ^^defined TITLE2026
+    .else
+TITLE2026 equ 0
+    .endif
+    .if TITLE2026
+.incbin "images/beasty7-2026.cry"  ; "2026" for the title screen (optimized/tools/make_2026.py), same size
+    .else
 .incbin "images/beasty7.cry"
+    .endif
 .incbin "images/beasty8.cry"
 
 modbase      EQU $8d6800

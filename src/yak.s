@@ -473,10 +473,15 @@
 TESTROM equ 0
     .endif
 ;   EVENSEL=1: the level select screen offers every level, not only the odd ones.
+;   TITLE2026=1: the game calls itself Tempest 2026 (title picture and game type menu).
 ;   PLAYTIME=1: time played on the pause and game over screens (needs METER and TINKKEY).
     .if ^^defined EVENSEL
     .else
 EVENSEL equ 0
+    .endif
+    .if ^^defined TITLE2026
+    .else
+TITLE2026 equ 0
     .endif
     .if ^^defined PLAYTIME
     .else
@@ -23063,7 +23068,11 @@ o1t1:        dc.b "select game type",0
 o1t2:        dc.b "to play",0
 o1s1:        dc.b "traditional ",0
 o1s2:        dc.b "tempest plus",0
+    .if TITLE2026
+o1s3:        dc.b "tempest 2026",0
+    .else
 o1s3:        dc.b "tempest 2000",0
+    .endif
 o1s4:        dc.b "tempest duel",0
 
 o6t1:        dc.b "play or practice",0
