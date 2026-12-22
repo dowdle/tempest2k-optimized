@@ -54,6 +54,10 @@ EARLYACK equ 0
 RAMCODE equ 0
     .endif
 
+    .if ^^defined NEWMUSIC
+    .else
+NEWMUSIC equ 0                         ; NEWMUSIC=1: new songs in Tempest 2026
+    .endif
     .if ^^defined NEWWEBS
     .else
 NEWWEBS equ 0                      ; NEWWEBS=1: Tempest 2026 with new webs beside Tempest 2000
@@ -805,6 +809,35 @@ selrow: cmp.l #option1n,the_option ; the pyramid beside the selected line
 srow5:  mulu #26,d7
         add #101,d7
         rts
+    .if NEWMUSIC
+        .extern webtunes
+        .globl  levsong
+        .globl  getsong
+; the tune (modnum) for this level in d0; changes a0 like the code it replaces
+levsong:tst newlev
+        bne lsnew
+        move cwave,d0              ; the original way: one tune for 16 levels
+        lsr #4,d0
+        and #$07,d0
+        lea webtunes,a0
+        move.b 0(a0,d0.w),d0
+        rts
+lsnew:  move cweb,d0
+        and #$3f,d0
+        lea levsongs,a0
+        move.b 0(a0,d0.w),d0
+        ext.w d0
+        rts
+; the address in a0 of tune d0/4: 0 to 6 the game's own, 8 on the new songs
+getsong:lea modbase,a0
+        cmp #32,d0
+        bcs gsold
+        lea newsongs-32,a0
+gsold:  move.l 0(a0,d0.w),a0
+        rts
+modbase equ $8d6800                    ; as in yak.s
+        .include "music2026.s"
+    .endif
 option1n: dc.l o1t1,o1t2,o1s1,o1s2,o1s3n,o1s5n,o1s4,0
 o1s3n:  dc.b "tempest 2000",0
 o1s5n:  dc.b "tempest 2026",0

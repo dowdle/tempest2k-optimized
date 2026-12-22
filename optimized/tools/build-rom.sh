@@ -60,7 +60,12 @@ else
   echo "$NAME ($DEFS): $(cmp -l $B/$NAME-retailhdr.j64 "$T/Tempest 2000 (World).j64" | wc -l) bytes differ from retail"
 fi
 # the test ROM: jagcart's signed boot block (GameDrive, MiSTer, burned carts) + the game at $802000
-$JT/jagcart --size 0x200000 --boot --entry 0x$ENTRY --put 0x802000 T2000.TX -o $T/roms/$NAME.j64 >/dev/null
+# NEWMUSIC=1: a 4 MB cartridge, the songs in the second half
+case "$DEFS" in
+*NEWMUSIC=1*) python3 -I $S/optimized/tools/music2026.py --bin music.bin
+  $JT/jagcart --size 0x400000 --boot --entry 0x$ENTRY --put 0x802000 T2000.TX --put 0xA00000 music.bin -o $T/roms/$NAME.j64 >/dev/null;;
+*) $JT/jagcart --size 0x200000 --boot --entry 0x$ENTRY --put 0x802000 T2000.TX -o $T/roms/$NAME.j64 >/dev/null;;
+esac
 # ROM5=1: MEMCON1 header $1C1C1C1C (32 bit, 5 cycles): honored by the MiSTer core, ignored by the
 # GameDrive (always 10 cycles); may be too fast for burned cartridges. Not part of the code.
 case "$DEFS" in *ROM5=1*) printf '\x1c\x1c\x1c\x1c' | dd of=$T/roms/$NAME.j64 bs=1 seek=1024 conv=notrunc 2>/dev/null

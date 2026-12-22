@@ -486,6 +486,16 @@ EVENSEL equ 0
     .else
 TITLE2026 equ 0
     .endif
+    .if ^^defined NEWMUSIC
+    .else
+NEWMUSIC equ 0                         ; NEWMUSIC=1: new songs in Tempest 2026 (music2026.s), needs NEWWEBS and a 4 MB cartridge
+    .endif
+    .if NEWMUSIC
+        .globl cwave
+        .globl webtunes
+        .extern levsong
+        .extern getsong
+    .endif
     .if ^^defined NEWWEBS
     .else
 NEWWEBS equ 0
@@ -8911,11 +8921,23 @@ wbsel:
         bne gnosis
     
         ; Select the tune for the level.
+    .if NEWMUSIC
+        jsr levsong                ; the tune for the level in d0
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+    .else
         move cwave,d0              ; Get current level
         lsr #4,d0                  ; Divide by 32.
         and #$07,d0                ; Keep the number between 1 and 7.
         lea webtunes,a0            ; Point a0 at webtunes.
         move.b 0(a0,d0.w),d0       ; Use the number to select the tune.
+    .endif
         move d0,modnum             ; Make it the current tune.
     
         ; Clear the bullet list.
@@ -19419,8 +19441,14 @@ stetoff:
 playtune:
         jsr STOP_MOD
         lsl #2,d0                  ; Multiply it by 4
+    .if NEWMUSIC
+        jsr getsong                ; its address in a0
+        nop
+        nop
+    .else
         lea modbase,a0             ; Point a0 at modbase.
         move.l 0(a0,d0.w),a0       ; get tune base
+    .endif
         jsr PT_MOD_INIT
         move.b vols,d0
         and.l #$ff,d0              ; Keep it between 0 and 255
