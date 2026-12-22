@@ -11,7 +11,7 @@ Same game, same graphics, same sounds, same rules. The busiest screens run up to
 Measured in Budfolk's jagemu (exact timing), which matched the MiSTer dual-RAM Jaguar core.
 
 The full write-up with screenshots, measurements and a testing guide is
-[`doc/Tempest-2000-Optimized.pdf`](doc/Tempest-2000-Optimized.pdf).
+[`doc/Tempest-2026.pdf`](doc/Tempest-2026.pdf).
 
 ## What changed
 
@@ -47,9 +47,9 @@ Two rules kept the game intact:
 | `METER=1` | level number in play and on the level select screen (and the speed tint) | yes |
 | `NOTINT=1` | leaves out the speed tint of `METER` | yes |
 | `TINKKEY=1` | keypad `#` spike tink off/on; with `METER`, keypad `*` level number off/on | yes |
-| `EVENSEL=1` | the level select screen offers even levels too (12 bytes changed, none added) | next one |
-| `PLAYTIME=1` | time played, without pauses, on the pause and Game Over screens; needs `METER` and `TINKKEY` | next one |
-| `TITLE2026=1` | the game calls itself Tempest 2026: redrawn title picture and the game type screen; leave it out for the original name | optional |
+| `EVENSEL=1` | the level select screen offers even levels too (12 bytes changed, none added) | yes |
+| `PLAYTIME=1` | time played, without pauses, on the pause and Game Over screens; needs `METER` and `TINKKEY` | yes |
+| `TITLE2026=1` | the name Tempest 2026: redrawn title picture and the game type screen. Set by `build-rom.sh` in every build with switches; `-dTITLE2026=0` keeps the original name | yes |
 | `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
 | `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |
 | `POWERUP=1` | test aid: the Particle Laser on every shot | no |
@@ -73,8 +73,10 @@ work/
 
 ```sh
 optimized/tools/build-rom.sh retail                       # must print "identical to retail"
-optimized/tools/build-rom.sh t2k-plus -dMETER=1 -dNOTINT=1 -dRAMCODE=1 -dTINKKEY=1
-optimized/tools/mkpatch.py "Tempest 2000 (World).j64" roms/t2k-plus.j64 t2k-plus   # .bps + .ips
+S="-dMETER=1 -dNOTINT=1 -dRAMCODE=1 -dTINKKEY=1 -dEVENSEL=1 -dPLAYTIME=1"
+optimized/tools/build-rom.sh tempest-2026 $S
+optimized/tools/build-rom.sh t2k-plus $S -dTITLE2026=0    # the same with the original name
+optimized/tools/mkpatch.py "Tempest 2000 (World).j64" roms/tempest-2026.j64 tempest-2026   # .bps + .ips
 ```
 
 Builds land in `work/roms/` with jagcart's signed boot block, so they start on the GameDrive, the MiSTer and

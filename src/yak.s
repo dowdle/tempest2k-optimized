@@ -474,6 +474,7 @@ TESTROM equ 0
     .endif
 ;   EVENSEL=1: the level select screen offers every level, not only the odd ones.
 ;   TITLE2026=1: the game calls itself Tempest 2026 (title picture and game type menu).
+;   build-rom.sh sets it for every build with switches, unless told -dTITLE2026=0.
 ;   PLAYTIME=1: time played on the pause and game over screens (needs METER and TINKKEY).
     .if ^^defined EVENSEL
     .else

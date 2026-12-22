@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Tempest 2000 optimization report: doc/t2k-optimized.html -> PDF via headless Chrome."""
+"""Build the Tempest 2026 guide: doc/t2k-optimized.html -> PDF via headless Chrome."""
 import json, os, subprocess
 
 D = os.path.dirname(os.path.realpath(__file__))
@@ -100,7 +100,7 @@ def img(name, alt, cls='shot'):
 
 html = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Tempest 2000, optimized: what changed and how to test it</title>
+<title>Tempest 2026: what changed and how to test it</title>
 <style>
 @page {{ size: letter; margin: 0.7in 0.75in 0.75in; }}
 body {{ font-family: "Noto Sans", "DejaVu Sans", sans-serif; color: {INK}; font-size: 10pt; line-height: 1.45; }}
@@ -129,12 +129,12 @@ code {{ font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size:
 ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
 </style></head><body>
 
-<h1>Tempest 2000, optimized</h1>
-<p class="meta">What changed, how it was measured, and how to test it. Test set 11, December 22, 2026.</p>
+<h1>Tempest 2026</h1>
+<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 11, December 22, 2026.</p>
 <p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the game exactly as it
 was but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. It also adds
 a level number, the time played, even levels on the level select screen, keypad switches for the spike sound and the
-level number, and, as an option, a new name: Tempest 2026.</p>
+level number, and a new name on the title screen.</p>
 
 <figure>{img('side-by-side.png', 'Original and optimized side by side on level 59')}
 <figcaption>The same moment of level 59 with the same controller input: original at 23 fps, optimized at 30.
@@ -210,9 +210,9 @@ begun. The new keys (# and *) do not overlap the cheat keys.</p>
 <figure>{img('cheat-next.png', 'On to the next level')}<figcaption>On to level 2.</figcaption></figure>
 </div></div>
 
-<h2 class="page">Tempest 2026: the optional new name</h2>
-<p>Built with <code>TITLE2026=1</code>, the game calls itself Tempest 2026 on the title screen and on the game type
-screen. Without that switch it keeps the original name and picture. It is an unofficial version of Tempest 2000 either
+<h2 class="page">The new name</h2>
+<p>The game calls itself Tempest 2026 on the title screen and on the game type screen. Anyone who prefers the original
+name and picture can build it with <code>TITLE2026=0</code>; that version is <code>t2k-plus.j64</code>. It is an unofficial version of Tempest 2000 either
 way, and the Llamasoft credit and the Atari copyright lines stay as they were.</p>
 <h3>Title screen</h3>
 <div class="two" style="width: 74%">
@@ -296,14 +296,14 @@ code placed in the empty space at the very end of the cartridge.</li>
 <li><b>Every change is a switch.</b> Built without switches, the result is byte for byte the retail cartridge; this
 is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce it.</li>
 </ul>
-<table><tr><th>Switch</th><th>What it does</th><th>In t2k-plus</th></tr>
+<table><tr><th>Switch</th><th>What it does</th><th>In Tempest 2026</th></tr>
 <tr><td><code>RAMCODE=1</code></td><td>68000 code (and the GPU programs) run from a RAM copy</td><td>yes</td></tr>
 <tr><td><code>METER=1</code></td><td>Level number in play and on the level select screen</td><td>yes</td></tr>
 <tr><td><code>NOTINT=1</code></td><td>Leaves out the speed tint of <code>METER</code></td><td>yes</td></tr>
 <tr><td><code>TINKKEY=1</code></td><td>Keypad # turns the spike tink off and on; with <code>METER</code>, keypad * the level number</td><td>yes</td></tr>
 <tr><td><code>EVENSEL=1</code></td><td>Even levels on the level select screen (12 bytes changed, none added)</td><td>yes</td></tr>
 <tr><td><code>PLAYTIME=1</code></td><td>Time played on the pause and Game Over screens</td><td>yes</td></tr>
-<tr><td><code>TITLE2026=1</code></td><td>The name Tempest 2026 on the title and game type screens</td><td>only in tempest-2026</td></tr>
+<tr><td><code>TITLE2026=1</code></td><td>The name Tempest 2026 on the title and game type screens</td><td>yes (0 keeps "2000")</td></tr>
 <tr><td><code>SFXLIM=N</code></td><td>Spike tink at most once per N fields (65535: never)</td><td>no</td></tr>
 <tr><td><code>OVLCACHE=1</code></td><td>GPU programs reloaded from RAM copies (superseded by <code>RAMCODE</code>)</td><td>no</td></tr>
 <tr><td><code>ROM5=1</code></td><td>Faster cartridge timing in the header; MiSTer only</td><td>no</td></tr>
@@ -382,7 +382,7 @@ measurements, the jagemu emulator and the jagasm/jaglink/jagcart/jagrun tools fr
 '''
 out = os.path.join(D, 't2k-optimized.html')
 open(out, 'w').write(html)
-pdf = os.path.join(D, 'Tempest-2000-Optimized.pdf')
+pdf = os.path.join(D, 'Tempest-2026.pdf')
 subprocess.run(['google-chrome', '--headless', '--disable-gpu', '--no-pdf-header-footer',
                 f'--print-to-pdf={pdf}', 'file://' + out], check=True,
                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

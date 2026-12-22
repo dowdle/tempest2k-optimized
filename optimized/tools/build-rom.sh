@@ -2,11 +2,15 @@
 # Build a Tempest 2000 cartridge image from src-t2k with rmac/rln.
 # usage: build-rom.sh NAME [-dSYM=VAL ...]   -> roms/NAME.j64
 # With no -d options the result must equal the retail ROM (checked).
+# With any option the name is Tempest 2026; -dTITLE2026=0 keeps "2000".
 set -e
 S=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)   # this repository
 T=${T2K_WORK:-$(dirname "$S")}                        # work folder: rmac, rln, jt-linux, the retail ROM, output
 JT=${JAGTOOLS:-$T/jt-linux/jaguar-tools/bin}          # Budfolk's jaguar-tools
 NAME=$1; shift; DEFS="$*"
+# an optimized build is Tempest 2026 unless -dTITLE2026=0 asks for the original name;
+# with no switches at all it stays the retail game
+case "$DEFS" in ""|*TITLE2026=*) ;; *) DEFS="$DEFS -dTITLE2026=1";; esac
 B=$T/build/$NAME
 rm -rf $B; mkdir -p $B/src/bin $T/roms
 cp -r $S/src/. $B/src/; rm -f $B/src/bin/*
