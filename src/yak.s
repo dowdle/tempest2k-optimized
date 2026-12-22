@@ -488,6 +488,14 @@ SFXLIM equ 0
     .endif
 ;   POWERUP=1 (test aid): the particle laser on every shot (forcelaser in extras.s).
 ;   EARLYACK=1: acknowledge the vblank interrupt at its start (earlyack in extras.s).
+;   RAMCODE=1: the 68000 code runs from a RAM copy (ramboot in extras.s, tools/rebase.py).
+    .if ^^defined RAMCODE
+    .else
+RAMCODE equ 0
+    .endif
+    .if RAMCODE
+        .globl Init
+    .endif
     .if ^^defined EARLYACK
     .else
 EARLYACK equ 0

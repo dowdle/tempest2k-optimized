@@ -34,6 +34,10 @@ OVLCACHE equ 0
     .else
 EARLYACK equ 0
     .endif
+    .if ^^defined RAMCODE
+    .else
+RAMCODE equ 0
+    .endif
 
     .if METER
         .extern cscreen
@@ -85,8 +89,31 @@ OVLMAGIC equ $4F564C31             ; 'OVL1': the flags below are valid
         .extern intmask
         .globl  earlyack
     .endif
+    .if RAMCODE
+        .extern Init
+        .globl  ramboot
+RAMBASE equ $C0000                 ; $85000-$FFFFF: never written by the game (filled-RAM test)
+RAMSTART equ $802000
+RAMEND  equ $820090                ; code, data template and GPU modules end at $82008A
+    .endif
 
 .text
+    .if RAMCODE
+; *******************************************************************
+; RAMCODE=1: the cartridge's start address (first in extras: build-rom.sh relies on it). Copies the 68000 code region
+; to RAM, then starts the game there. tools/rebase.py has pointed every
+; reference into the region at the copy, so from here on the 68000 fetches
+; its instructions from DRAM instead of the slow cartridge.
+; *******************************************************************
+ramboot:
+        move #$2700,sr             ; no interrupts while the code moves
+        lea RAMSTART,a0
+        lea RAMBASE,a1
+        move #(RAMEND-RAMSTART)/4-1,d0
+rbcopy: move.l (a0)+,(a1)+
+        dbra d0,rbcopy
+        jmp Init                   ; rebased: Init in RAM
+    .endif
     .if METER
 meterswap:
         move.l cscreen,d1          ; the three moves the jsr replaced
