@@ -2,7 +2,8 @@
 """Candidate level shapes for Tempest 2026, on the game's own web grid, and a picture of them.
 
 usage: webs2026.py OUT.png [--originals]     (reads ../../src/yak.s for the original webs)
-       webs2026.py --asm                     (writes ../../src/webs2026.s, for the switch NEWWEBS)
+       webs2026.py OUT.png --levels          (the new shapes in level order)
+       webs2026.py --asm                     (writes ../../src/webs2026*.s, for the switch NEWWEBS)
 A shape is a list of whole-number points (x to the right, y down, as in yak.s web1..web37);
 each step between two points is one lane. The game's limit seen in the originals: 18 lanes.
 """
@@ -162,19 +163,27 @@ def check(shapes):
 
 
 DROPPED = {'Crown', 'Bat', 'Mushroom', 'Hungry', 'Goblet', 'Saw', 'Twin peaks', 'Ribbon'}
-LEVELS = ['Heart', 'Butterfly', 'Two', 'Bathtub']      # levels 1, 2, ... of the test ROM
+# levels 1 to 32 (and again 33 to 64, 65 to 96): easy ones first, few lanes or crossing lanes last
+LEVELS = ['Heart', 'Butterfly', 'Two', 'Zero', 'Six', 'Bathtub', 'Hexagon', 'Bell',
+          'Slant', 'Three valleys', 'House', 'Shamrock', 'Fish', 'Omega', 'Crescent', 'Rocket',
+          'Bean', 'Stairs', 'Saucer', 'Keyhole', 'Snake', 'Hourglass', 'Gull', 'Lightning',
+          'Zed', 'Saw blade', 'Pyramid steps', 'Loop', 'Question', 'Square spiral', 'Gem', 'Six points']
+# the original list (slots 0 to 47), as the game copies it to RAM; the new webs are slots 48 to 79
+SLOTS = [5,11,1,2,9,3,12,7,13,4,14,10,15,6,16,8, 5,11,1,2,9,3,18,19,20,4,14,10,17,6,16,22,
+         24,23,27,25,21,28,29,30,32,33,34,35,36,37,26,31]
+GAPSIZE = 37322                            # images_sounds.s: leftover pieces of an old tune
 
 
 def area(p):
     return sum(a[0]*b[1] - b[0]*a[1] for a, b in zip(p, p[1:] + p[:1]))
 
 
-def asm(names):
+def asm(names, first=1):
     """the shapes as the game's web data: lanes, start lane, points, ring or open, lane angles, lane colors"""
     byname = {n: (p, c) for n, p, c in SHAPES}
     circle = next(p for n, p, c in originals() if n == 'web5')
     out = ['; Level shapes of Tempest 2026, written by optimized/tools/webs2026.py --asm. Same format as web1 in yak.s.', '']
-    for k, n in enumerate(names, 1):
+    for k, n in enumerate(names, first):
         p, c = byname[n]
         if c and area(p) * area(circle) < 0: p = p[::-1]             # rings run counter-clockwise
         ys = [y for _, y in p]
@@ -192,10 +201,36 @@ def asm(names):
     return '\n'.join(out)
 
 
+def write_asm():
+    assert len(set(LEVELS)) == 32 and not DROPPED & set(LEVELS) and {n for n, _, _ in SHAPES} == DROPPED | set(LEVELS)
+    src = open(SRC, encoding='latin-1').read(); a = src.index('romstart:')
+    lst = [int(x) for l in src[a:].split('\n') if 'dc.l web' in l for x in re.findall(r'web(\d+)', l)][:48]
+    assert lst == SLOTS, lst
+    body = asm(LEVELS); words = sum(l.split(';')[0].count(',') + 1 for l in body.split('\n') if 'dc.w' in l)
+    slots = [f'web{n}' for n in SLOTS] + [f'webn{i}' for i in range(1, 33)]; used = sorted(set(SLOTS))
+    size = words * 2 + 4 * 81; rest = GAPSIZE - size
+    out = [f'        .extern web{n}' for n in used] + ['        .globl webs26', 'webs26top:', body, '; the webs by slot: 0 Traditional and Plus, 16 Tempest 2000, 48 Tempest 2026', 'webs26:']
+    out += ['        dc.l ' + ','.join(slots[i:i+8]) for i in range(0, 80, 8)] + ['        dc.l 0',
+            f'webs26end:', f'        dcb.b {GAPSIZE}-(webs26end-webs26top),$ff    ; free: nothing reads it', '']
+    d = os.path.join(HERE, '../../src/')
+    open(d + 'webs2026.s', 'w').write('\n'.join(out))
+    open(d + 'webs2026g.s', 'w').write('; for webs2026.s, written by webs2026.py\n' + ''.join(f'        .globl web{n}\n' for n in used))
+    print(f'32 webs and the list: {size} bytes of the gap, {rest} left')
+
+
+# original levels 1 to 32 (slots 16 to 47 of the list the game copies to RAM), then those only the other modes use.
+# In quotes: the names in the comments of yak.s.
+ORIGINAL = [(5,'"circle"'),(11,'"square"'),(1,'Flat'),(2,'"v"'),(9,'"triangle"'),(3,'U'),(18,'"lemon"'),(19,'"long wide v"'),
+            (20,'"giraffe\'s neck"'),(4,'"clover"'),(14,'Arch'),(10,'"cross"'),(17,'"wobbly u"'),(6,'Crooked v'),(16,'Yak\'s head'),(22,'"tiny star"'),
+            (24,'"big oval"'),(23,'"spiraloid"'),(27,'"pentagon"'),(25,'"hook"'),(21,'"tiny nut"'),(28,'"inverted bird"'),(29,'"D"'),(30,'"curved L"'),
+            (32,'"diagonal"'),(33,'"cat\'s head"'),(34,'"teardrop"'),(35,'"crinkly L"'),(36,'"kiss of death"'),(37,'"backwards C"'),(26,'"diffy tiny star"'),(31,'"mouse pointer"'),
+            (12,'"w"'),(7,'Peanut'),(13,'"sine wave"'),(15,'"arrowhead"'),(8,'Figure eight')]
+
+
 SCHEMES = [((20,40,190),(60,110,255)), ((110,15,150),(255,60,60)), ((150,20,20),(255,170,40)), ((15,110,40),(90,255,120)), ((0,95,120),(70,230,255))]
 
 
-def draw(shapes, out, title, cols=8):
+def draw(shapes, out, title, cols=8, label=lambda k: str(k)):
     W, H, A = 300, 312, 2; rows = -(-len(shapes) // cols); top = 92
     im = Image.new('RGB', (W * cols * A, (H * rows + top) * A), (6, 6, 12)); g = ImageDraw.Draw(im)
     def font(s, bold=1):
@@ -206,7 +241,7 @@ def draw(shapes, out, title, cols=8):
     for k, (n, p, c) in enumerate(shapes):
         ox, oy = k % cols * W, k // cols * H + top
         g.rectangle([(ox+5)*A, (oy+5)*A, (ox+W-5)*A, (oy+H-5)*A], fill=(0,0,0), outline=(45,45,62), width=A)
-        s = min(13, 262/(max(x for x,_ in p)-min(x for x,_ in p)), 222/(max(y for _,y in p)-min(y for _,y in p)))
+        s = min(13, 262/(max(x for x,_ in p)-min(x for x,_ in p)), 222/max(1, max(y for _,y in p)-min(y for _,y in p)))
         cx = (min(x for x,_ in p)+max(x for x,_ in p))/2; cy = (min(y for _,y in p)+max(y for _,y in p))/2
         flat = max(y for _,y in p)-min(y for _,y in p) < 9 and not c
         near = lambda q: ((ox+W/2+(q[0]-cx)*s)*A, (oy+168+(q[1]-cy)*s+(26 if flat else 0))*A)
@@ -219,7 +254,7 @@ def draw(shapes, out, title, cols=8):
         for q, r in S:
             g.line([far(q), near(q)], fill=b, width=A); g.line([near(q), near(r)], fill=b, width=2*A); g.line([far(q), far(r)], fill=b, width=A)
         if not c: g.line([far(p[-1]), near(p[-1])], fill=b, width=A)
-        g.text(((ox+14)*A, (oy+9)*A), str(k+1), font=font(22), fill=(255,255,255))
+        g.text(((ox+14)*A, (oy+9)*A), label(k+1), font=font(22), fill=(255,255,255))
         g.text(((ox+50)*A, (oy+13)*A), n, font=font(16), fill=(255,225,120))
         l = f'{N} lanes, {"ring" if c else "open"}'; f = font(13, 0)
         g.text(((ox+W-14)*A - g.textlength(l, font=f), (oy+15)*A), l, font=f, fill=(165,165,185))
@@ -228,11 +263,17 @@ def draw(shapes, out, title, cols=8):
 
 if __name__ == '__main__':
     if '--asm' in sys.argv:
-        open(os.path.join(HERE, '../../src/webs2026.s'), 'w').write(asm(LEVELS))
+        write_asm()
     elif '--originals' in sys.argv:
         o = originals(); L = [math.dist(a, b) for _, p, c in o for a, b in segs(p, c)]; L.sort()
         print('original lanes: count', min(len(segs(p, c)) for _, p, c in o), '..', max(len(segs(p, c)) for _, p, c in o), 'length', [round(L[int(len(L)*q)], 1) for q in (0, .02, .5, .98, .999)])
-        draw(o, sys.argv[1], ('Original webs', 'yak.s web1 to web37'))
+        w = {n: (p, c) for n, p, c in o}
+        draw([(name, *w[f'web{n}']) for n, name in ORIGINAL], sys.argv[1], ('Tempest 2000: the original levels',
+             'Numbers are the levels in Tempest 2000 mode; from 33 on they repeat. The last five (*) appear only in Traditional, Plus or Duel. '
+             'Names in quotes are from the comments in the original source.'), label=lambda k: str(k) if k <= 32 else '*')
+    elif '--levels' in sys.argv:
+        w = {n: (p, c) for n, p, c in SHAPES}
+        draw([(n, *w[n]) for n in LEVELS], sys.argv[1], ('Tempest 2026: the new levels', 'In level order; from 33 on they repeat.'))
     else:
         check(SHAPES)
         draw(SHAPES, sys.argv[1], ('Tempest 2026: 40 candidate level shapes', 'Numbers for picking. Drawn from the exact points the game would use; the colors are only for this picture.'))

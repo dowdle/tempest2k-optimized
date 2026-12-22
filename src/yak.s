@@ -475,7 +475,7 @@ TESTROM equ 0
 ;   EVENSEL=1: the level select screen offers every level, not only the odd ones.
 ;   TITLE2026=1: the game calls itself Tempest 2026 (title picture and game type menu).
 ;   build-rom.sh sets it for every build with switches, unless told -dTITLE2026=0.
-;   NEWWEBS=1: new level shapes in Tempest 2000 mode (webs2026.s; for now levels 1 to 4).
+;   NEWWEBS=1: a second Tempest 2000 with 32 new webs, "tempest 2026" on the game type screen (webs2026.s). Needs RAMCODE.
 ;   RINGFIX=1: every ring of the flying bonus levels can be reached (height limits of the controls).
 ;   PLAYTIME=1: time played on the pause and game over screens (needs METER and TINKKEY).
     .if ^^defined EVENSEL
@@ -491,10 +491,28 @@ TITLE2026 equ 0
 NEWWEBS equ 0
     .endif
     .if NEWWEBS
-        .extern webn1
-        .extern webn2
-        .extern webn3
-        .extern webn4
+        .include "webs2026g.s"         ; the web names for webs2026.s
+        .globl selected
+        .globl webbase
+        .globl the_option
+        .globl o1t1
+        .globl o1t2
+        .globl o1s1
+        .globl o1s2
+        .globl o1s4
+        .extern webs26
+        .extern option1n
+        .extern menudef
+        .extern pickgame
+        .extern demoset
+        .extern setbase
+        .extern optrow0
+        .extern optstep
+        .extern selrow
+; 80 webs instead of 48 need more room than there was: RAM the game never uses ($85000-$BFFFF)
+vertex_ram   equ $90000                ; 48 KB
+connect_ram  equ $9C000                ; 32 KB
+webs         equ $A4000                ; 80*128 bytes
     .endif
     .if ^^defined RINGFIX
     .else
@@ -1677,7 +1695,12 @@ setauto:clr z                      ; Clear hard reset signal.
         move #1,_auto
         move #3,lives
         move #3,lastlives
+    .if NEWWEBS
+        jsr demoset                ; the demo plays the new webs
+        nop
+    .else
         move #2,selected           ; Tempest 2000 is the selection for demo mode.
+    .endif
         bsr selsa                  ; Enable the settings for Tempest 2000.
         jsr rannum                 ; Put a random number between 0 and 255.
         and #$0f,d0                ; Reduce it one between 0 and 15.
@@ -3490,12 +3513,22 @@ dcc:    tst z                      ; Has the player done a hard reset?
         bne rrrts
     
         ; First do the 'Game Type' selection screen.
+    .if NEWWEBS
+        move.l #option1n,the_option
+        jsr menudef                ; Tempest 2026 selected by default
+        nop
+    .else
         move.l #option1,the_option   ; Enable 'Select Game Type' option screen.
         move #2,selected           ; Tempest 2000 selected by default.
+    .endif
         clr t2k
         clr webbase
         move #$0f,weband
+    .if NEWWEBS
+        move #4,selectable         ; five
+    .else
         move #3,selectable         ; There are 4 possible options.
+    .endif
         ; Player can choose: Traditional, Tempest Plus, Tempest 2000, or Tempest Duel (Head to Head).
         bsr do_choose              ; Display the selection screen for Game Type.
     
@@ -3504,7 +3537,12 @@ dcc:    tst z                      ; Has the player done a hard reset?
         bne fago                   ; If so, get out of here.
         tst optpress               ; Was the option button pressed?
         bne gameopt                ; If so, display options selection screen until something selected.
+    .if NEWWEBS
+        jsr pickgame               ; 2000 or 2026? and eq for Duel
+        nop
+    .else
         cmp #3,selected            ; Was Head-to-Head selected?
+    .endif
         bne selse                  ; If not, go ahead and set up the game and return.
     
         ; More options for Head-to-Head mode.
@@ -3762,7 +3800,12 @@ xsel1:
         ; We selected Tempest 2000.
         move #-1,t2k               ; Enable Tempest 2000.
         move #1,solidweb           ; Enable the solid web for Tempest 2000.
+    .if NEWWEBS
+        jsr setbase                ; $10 or $30
+        nop
+    .else
         move #$10,webbase
+    .endif
         move #$1f,weband
         rts
     
@@ -3784,7 +3827,11 @@ do_choose:
 ; *******************************************************************
 oselector:
         ; Are we on the 'Select Game to Play' screen?
+    .if NEWWEBS
+        cmp.l #option1n,the_option
+    .else
         cmp.l #option1,the_option   ; Are we on 'Select Game to Play?'
+    .endif
         bne selector               ; If not, check if we're on the 'Options' screen itself.
     
         ; We're on the 'Select Game to Play' screen, so
@@ -3927,7 +3974,11 @@ optiondraw:
 ; Show 'Press option for game options'
 ; *******************************************************************
 opts:
+    .if NEWWEBS
+        cmp.l #option1n,the_option
+    .else
         cmp.l #option1,the_option   ; see if other options are available
+    .endif
         bne ntarnt                 ; no they arent
         lea optmsg,a0              ; "PRESS option FOR GAME OPTIONS"
         lea cfont,a1               ; Load the small regular font to a1.
@@ -3938,8 +3989,13 @@ ntarnt:
         move #40,d1
         move #25+32,d6
         move selected,d7
+    .if NEWWEBS
+        jsr selrow                 ; five lines need closer rows
+        nop
+    .else
         mulu #30,d7
         add #105,d7
+    .endif
         tst pal
         beq dopdop
         add #20,d7
@@ -3977,8 +4033,13 @@ nxopts:
         add #20,d5
         dbra d7,dropts
     
+    .if NEWWEBS
+        jsr optrow0
+        nop
+    .else
         move #4,d7
         move #100,d5
+    .endif
         tst pal
         beq dropts2
         add #20,d5
@@ -3994,8 +4055,13 @@ dropts2:
         jsr gpurun                 ; Run the selected GPU module.
         jsr gpuwait                ; Wait for the GPU to finish.
         lea in_buf,a0              ; Point our GPU RAM input buffer at a0.
+    .if NEWWEBS
+        jsr optstep                ; next row, one less in d7
+        bpl.s dropts2
+    .else
         add #30,d5
         dbra d7,dropts2
+    .endif
         rts
     
 ; *******************************************************************
@@ -8804,7 +8870,11 @@ sweboo:
         add webbase,d0             ; <<<
 wbsel:
         asl #2,d0                  ; Multiply it by 4.
+    .if NEWWEBS
+        lea webs26,a0
+    .else
         lea raw_webs,a0            ; <<<
+    .endif
         move.l 0(a0,d0.w),d6
         lea webs,a0                ; Point a0 at webs.
         asl #5,d0
@@ -9845,7 +9915,11 @@ mclaws: move d7,-(a7)              ; Stash some values in the stack so we can re
 ; turn them into web 'objects' that we store in 'webs'.
 ; *******************************************************************
 make_webs:
+    .if NEWWEBS
+        lea webs26,a6
+    .else
         lea raw_webs,a6            ; Point a6 at our list of web data structures, e.g. web1, web2 etc.
+    .endif
         lea webs,a5                ; Point a5 at webs, which we will use to store the constructed webs.
 mk_webs:
         movem.l a5-a6/d7,-(a7)     ; Stash some values in the stack so we can restore them later.
@@ -23989,11 +24063,7 @@ romstart:
         dc.l wave_stack
         dc.w 3
         dc.l web5,web11,web1,web2,web9,web3,web12,web7,web13,web4,web14,web10,web15,web6,web16,web8
-    .if NEWWEBS
-        dc.l webn1,webn2,webn3,webn4,web9,web3,web18,web19,web20,web4,web14,web10,web17,web6,web16,web22
-    .else
         dc.l web5,web11,web1,web2,web9,web3,web18,web19,web20,web4,web14,web10,web17,web6,web16,web22
-    .endif
         dc.l web24,web23,web27,web25,web21,web28,web29,web30,web32,web33,web34,web35,web36,web37,web26,web31
         dc.l 0
         dc.l o2t1,o2t2,o2s1,o2s2,0,0
@@ -24378,7 +24448,11 @@ term:             dc.w 0    ;to terminate the mainloop
 _demo:            dc.l it
 vertex_ptr:       dc.l vertex_ram
 connect_ptr:      dc.l connect_ram
+    .if NEWWEBS
+                  dcb.l 48*50,0        ; not used
+    .else
 webs:             dcb.l 48*50,0
+    .endif
 cweb:             dc.w 0
 long:             dc.l 0
 tv:               dcb.l 2000,0
@@ -24749,8 +24823,16 @@ ddlist:           dc.l 0
 .bss
 .phrase
 
+    .if NEWWEBS
+                  .ds.l     6000       ; not used
+    .else
 vertex_ram:       .ds.l     6000
+    .endif
+    .if NEWWEBS
+                  .ds.l     4000       ; not used
+    .else
 connect_ram:      .ds.l     4000
+    .endif
 wave_dur:         .ds.w     1
 wstuff:           .ds.w     64
 linebuff:         ds.b 64

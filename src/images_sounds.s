@@ -131,7 +131,15 @@ modtable:
 ; Bytes 0     - 3192   tune12.mod
 ; Bytes 3192  - 23176  tune7.mod
 ; Bytes 23176 - end    tune6.mod
+    .if ^^defined NEWWEBS
+    .else
+NEWWEBS equ 0
+    .endif
+    .if NEWWEBS
+        .include "webs2026.s"          ; the new webs, then $ff up to the same size: 32 KB free
+    .else
 .incbin "incbin/paddingbetweentunesandsmp.bin"
+    .endif
 
 ; This is a table containing metadata for the samples. Pseucode representation below:
 ;                                 Prio-                             Ze   Repeat     Repeat

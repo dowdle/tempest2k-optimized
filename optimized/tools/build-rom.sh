@@ -28,10 +28,12 @@ case "$DEFS" in *METER=1*|*SFXLIM=*|*POWERUP=1*|*OVLCACHE=1*|*EARLYACK=1*|*RAMCO
   $AS -fb -isrc $DEFS src/extras.s -o src/bin/extras.cof
   M=$(python3 -I -c "import struct,sys; print(struct.unpack('>I', open(sys.argv[1],'rb').read()[4:8])[0])" src/bin/extras.cof)
   P=src/incbin/paddingaftersamples.bin
+  # NEWWEBS: the leftovers of old sound effects before the fill are wiped too, so extras.s may take all of it
+  case "$DEFS" in *NEWWEBS=1*) python3 -I -c "import sys; n=len(open(sys.argv[1],'rb').read()); open(sys.argv[1],'wb').write(b'\xff'*n)" $P;; esac
   python3 -I -c "
 import sys
 p,m=sys.argv[1],int(sys.argv[2]); d=open(p,'rb').read(); cut=d[len(d)-m:]
-assert m<=4900 and all(b in (0,255) for b in cut), 'end fill too small or not fill'
+assert (m<=4900 or d==b'\xff'*len(d)) and m<=len(d) and all(b in (0,255) for b in cut), 'end fill too small or not fill'
 open(p,'wb').write(d[:len(d)-m])" $P $M
   echo "  extras.s: $M bytes, end fill shortened by the same"
   EXTRA=src/bin/extras.cof;;

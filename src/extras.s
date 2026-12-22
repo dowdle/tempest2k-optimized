@@ -56,7 +56,7 @@ RAMCODE equ 0
 
     .if ^^defined NEWWEBS
     .else
-NEWWEBS equ 0                      ; NEWWEBS=1: new level shapes (webs2026.s)
+NEWWEBS equ 0                      ; NEWWEBS=1: Tempest 2026 with new webs beside Tempest 2000
     .endif
     .if ^^defined PLAYTIME
     .else
@@ -189,6 +189,12 @@ ramboot:
         move #(RAMEND-RAMSTART)/4-1,d0
 rbcopy: move.l (a0)+,(a1)+
         dbra d0,rbcopy
+    .if NEWWEBS
+        lea $90000,a0              ; the RAM of the 80 webs, cleared as the game does with its own
+        move #($A6800-$90000)/4-1,d0
+rbclr:  clr.l (a0)+
+        dbra d0,rbclr
+    .endif
         jmp Init                   ; rebased: Init in RAM
     .endif
     .if METER
@@ -694,12 +700,70 @@ earlyack:
         rts
     .endif
     .if NEWWEBS
-        .globl webn1
-        .globl webn2
-        .globl webn3
-        .globl webn4
+; *******************************************************************
+; NEWWEBS=1: five games on the game type screen. "tempest 2026" is Tempest 2000 (selected = 2 from
+; here on) with the third set of webs: webbase $30 instead of $10.
+; *******************************************************************
+        .extern selected
+        .extern webbase
+        .extern the_option
+        .extern o1t1
+        .extern o1t2
+        .extern o1s1
+        .extern o1s2
+        .extern o1s4
+        .globl  option1n
+        .globl  menudef
+        .globl  pickgame
+        .globl  demoset
+        .globl  setbase
+        .globl  optrow0
+        .globl  optstep
+        .globl  selrow
         .even
-        .include "webs2026.s"
+menudef:move #3,selected           ; tempest 2026
+        rts
+pickgame:
+        clr newlev
+        cmp #4,selected            ; duel: back with eq
+        beq pgx
+        cmp #3,selected
+        bne pgx
+        move #1,newlev
+        move #2,selected           ; and back with ne
+pgx:    rts
+demoset:move #1,newlev
+        move #2,selected
+        rts
+setbase:move #$10,webbase
+        tst newlev
+        beq pgx
+        move #$30,webbase
+        rts
+optrow0:move #4,d7                 ; up to five lines, the first at y 100, 30 apart
+        move #100,d5
+        cmp.l #option1n,the_option
+        bne pgx
+        move #96,d5                ; five lines: from 96, 26 apart
+        rts
+optstep:add #30,d5
+        cmp.l #option1n,the_option
+        bne ostep2
+        sub #4,d5
+ostep2: subq #1,d7                 ; back with mi after the last
+        rts
+selrow: cmp.l #option1n,the_option ; the pyramid beside the selected line
+        beq srow5
+        mulu #30,d7
+        add #105,d7
+        rts
+srow5:  mulu #26,d7
+        add #101,d7
+        rts
+option1n: dc.l o1t1,o1t2,o1s1,o1s2,o1s3n,o1s5n,o1s4,0
+o1s3n:  dc.b "tempest 2000",0
+o1s5n:  dc.b "tempest 2026",0
+        .even
     .endif
         .phrase                    ; whole 8-byte phrases, as the linker counts them
 
@@ -724,6 +788,9 @@ timebuf: ds.b 28
     .if METER
 lvltxt: ds.b 12
 lvdrawn: ds.w 1                    ; the level number is on screen3
+    .endif
+    .if NEWWEBS
+newlev: ds.w 1                     ; 1: tempest 2026, the new webs
     .endif
     .if OVLCACHE
         .long
