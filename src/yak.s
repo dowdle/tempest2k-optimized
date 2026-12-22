@@ -486,6 +486,44 @@ EVENSEL equ 0
     .else
 TITLE2026 equ 0
     .endif
+    .if ^^defined BIGMENU
+    .else
+BIGMENU equ 0                          ; BIGMENU=1: about pages, in test ROMs also the level map, on the game options screen; needs NEWMUSIC
+    .endif
+    .if BIGMENU
+        .globl attract
+        .globl thang
+        .globl optionscreen
+        .globl opling
+        .globl gooff
+        .globl zoomto
+        .globl rrts
+        .globl demo_routine
+        .globl routine
+        .globl attime
+        .globl optpress
+        .globl selectable
+        .globl pad_now
+        .globl z
+        .globl sysflags
+        .globl keyplay
+        .globl players
+        .globl bulland
+        .globl bullmax
+        .globl entities
+        .globl clrscreen
+        .globl o2t1
+        .globl o2t2
+        .globl o2s1
+        .globl o2s2
+        .globl o2s3
+        .extern optram
+        .extern setopt2
+        .extern sopt2n
+        .extern nxtopt
+        .extern mapset
+        .extern mapzoom
+    .endif
     .if ^^defined NEWMUSIC
     .else
 NEWMUSIC equ 0                         ; NEWMUSIC=1: new songs in Tempest 2026 (music2026.s), needs NEWWEBS and a 4 MB cartridge
@@ -1790,8 +1828,15 @@ keepset:tst t2k                    ; Are we playing Tempest 2000?
 sh2h:   move #15,topsel
         clr d0
     
+    .if BIGMENU
+not2k:  jsr mapset                 ; the level the screen starts on
+        nop
+        nop
+        nop
+    .else
 not2k:  move d0,cwave              ; Store 0 in current level
         move d0,cweb               ; Store 0 in current web
+    .endif
     
         ; Set up the gpu screen
         lea beasties,a0            ; Point a0 the beasties object list.
@@ -1864,7 +1909,13 @@ alrzero:
         swap d0                    ; Swap position of the first 2 bytes with last 2 bytes.
         move.l d0,12(a0)           ; initial Z of the web is further away than the usual
         move.l #draw_oo,mainloop_routine
+    .if BIGMENU
+        jsr mapzoom                ; straight into the game from the level map
+        nop
+        nop
+    .else
         move.l #zoomto,routine
+    .endif
         move.l #gamefx,fx
         clr db_on                  ; Enable double-buffering.
         clr sync                   ; Signal to mainloop it can draw a new screen.
@@ -3610,7 +3661,13 @@ gameopt:
         ; and 'Control Setup'.
         clr selected               ; Set 'Display Setup' as the initial selection.
         move #1,selectable         ; Two Options are available, we don't enable the 'Controller Type'.
+    .if BIGMENU
+        jsr setopt2                ; the options with the new lines
+        nop
+        nop
+    .else
         move.l #option2,the_option   ; Enable the General Options Screen
+    .endif
         bsr do_choose              ; Display the General Options screen.
     
         tst z                      ; Has the player done a hard reset?
@@ -3628,8 +3685,13 @@ gameopt:
         bne fago                   ; If yes, go ahead and start game?
         bra dcc                    ; Go back to the main options screen.
     
+    .if BIGMENU
+nxtsl:  jsr nxtopt                 ; about, level map; comes back only for the controller type
+        nop
+    .else
 nxtsl:  cmp #2,d0                  ; Did they select 'Controller TYpe'?
         bne dcc                    ; If not, go back to the main options screen.
+    .endif
     
         ; Otherwise they've selected rotary controoler options.
         bsr rotset                 ; Display the rotary controller options screen.
@@ -3878,7 +3940,11 @@ nchen:  btst.b #1,pad_now+2        ; Was the option button pressed?
     
         ; Are we on the 'Options' screen?
 selector:
+    .if BIGMENU
+        cmp.l #optram,the_option
+    .else
         cmp.l #option2,the_option   ; Are we on the 'Options' screen?
+    .endif
         bne selector2              ; If not, skip.
         btst.b #6,sysflags         ; Are controllers enabled?
         bne sopt2
@@ -3890,8 +3956,18 @@ selector:
         jsr sayex                  ; Say 'Excellent!'.
     
         ;  Controllers are enabled, make them selectable.
+    .if BIGMENU
+sopt2:  jsr sopt2n
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+    .else
 sopt2:  move.l #o2s3,option2+16
         move #2,selectable
+    .endif
     
 selector2:
         move #1000,attime          ; Set the duration of this screen in attract mode.

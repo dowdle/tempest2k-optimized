@@ -10,6 +10,14 @@
 ;    then the two instructions of 'setlives' that its jsr replaced
 ; *******************************************************************
         .include "jaguar.inc"
+    .if ^^defined BIGMENU
+    .else
+BIGMENU equ 0                          ; BIGMENU=1: about pages and (test ROMs) the level map
+    .endif
+    .if ^^defined TESTROM
+    .else
+TESTROM equ 0
+    .endif
     .if ^^defined METER
     .else
 METER equ 0
@@ -198,6 +206,13 @@ rbcopy: move.l (a0)+,(a1)+
         move #($AB800-$90000)/4-1,d0
 rbclr:  clr.l (a0)+
         dbra d0,rbclr
+    .endif
+    .if BIGMENU
+        clr lvloff                 ; bss may hold anything at power on
+        clr newlev
+        clr mapsel
+        clr mapjump
+        clr mapon
     .endif
         jmp Init                   ; rebased: Init in RAM
     .endif
@@ -767,12 +782,23 @@ setbase:move #$10,webbase
         rts
 ; the level's name in lower case (the font's other color), from the end of the text at a0;
 ; nothing in the other games. Changes d0, a0, a1.
+    .if BIGMENU
 addname:tst newlev
+        bne adnew
+        tst mapon                  ; the original levels have names only on the map
         beq pgx
         move cweb,d0
+        lea orgnames,a1
+        bra adget
+adnew:
+    .else
+addname:tst newlev
+        beq pgx
+    .endif
+        move cweb,d0
         and #$3f,d0
-        lsl #2,d0
         lea webnames,a1
+adget:  lsl #2,d0
         move.l 0(a1,d0.w),a1
         move.b #' ',(a0)+
         move.b #' ',(a0)+
@@ -791,17 +817,35 @@ msgname:jsr gpuwait
         jmp lvname
 optrow0:move #4,d7                 ; up to five lines, the first at y 100, 30 apart
         move #100,d5
+    .if BIGMENU
+        bsr tight
+    .else
         cmp.l #option1n,the_option
+    .endif
         bne pgx
         move #96,d5                ; five lines: from 96, 26 apart
         rts
+    .if BIGMENU
+tight:  cmp.l #option1n,the_option ; eq for the screens with up to five lines
+        beq tight2
+        cmp.l #optram,the_option
+tight2: rts
+    .endif
 optstep:add #30,d5
+    .if BIGMENU
+        bsr tight
+    .else
         cmp.l #option1n,the_option
+    .endif
         bne ostep2
         sub #4,d5
 ostep2: subq #1,d7                 ; back with mi after the last
         rts
+    .if BIGMENU
+selrow: bsr tight
+    .else
 selrow: cmp.l #option1n,the_option ; the pyramid beside the selected line
+    .endif
         beq srow5
         mulu #30,d7
         add #105,d7
@@ -837,6 +881,298 @@ gsold:  move.l 0(a0,d0.w),a0
         rts
 modbase equ $8d6800                    ; as in yak.s
         .include "music2026.s"
+    .endif
+    .if BIGMENU
+; *******************************************************************
+; BIGMENU=1: on the game options screen "about" (two pages) and, in a test ROM, "level map": three
+; cards of 32 levels, drawn by tools/cards2026.py. Fire starts the level at once, option goes back.
+; *******************************************************************
+        .extern attract
+        .extern thang
+        .extern optionscreen
+        .extern opling
+        .extern gooff
+        .extern zoomto
+        .extern rrts
+        .extern demo_routine
+        .extern routine
+        .extern attime
+        .extern optpress
+        .extern selectable
+        .extern pad_now
+        .extern z
+        .extern sysflags
+        .extern keyplay
+        .extern players
+        .extern bulland
+        .extern bullmax
+        .extern entities
+        .extern clrscreen
+        .extern o2t1
+        .extern o2t2
+        .extern o2s1
+        .extern o2s2
+        .extern o2s3
+        .globl  optram
+        .globl  setopt2
+        .globl  sopt2n
+        .globl  nxtopt
+        .globl  mapset
+        .globl  mapzoom
+OPTNEW  equ 3+TESTROM                  ; lines before "controller type"
+setopt2:lea opt2tab,a0
+        lea optram,a1
+        moveq #8,d0
+so2cp:  move.l (a0)+,(a1)+
+        dbra d0,so2cp
+        move.l #optram,the_option
+        move #OPTNEW-1,selectable
+        rts
+opt2tab:dc.l o2t1,o2t2,o2s1,o2s2,o2sab
+    .if TESTROM
+        dc.l o2smap
+    .else
+        dc.l 0
+    .endif
+        dc.l 0,0,0
+o2sab:  dc.b "about",0
+o2smap: dc.b "level map",0
+        .even
+sopt2n: move.l #o2s3,optram+20+(4*TESTROM)       ; rotary controllers are enabled: their line too
+        move #OPTNEW,selectable
+        rts
+; line d0 (2 on) of the options was chosen; not back to the caller for about and the map
+nxtopt: cmp #OPTNEW,d0
+        beq pgx
+        addq #4,a7
+    .if TESTROM
+        cmp #3,d0
+        beq levmap
+    .endif
+; the about pages
+        move.l #picabout,aboutpic
+        bsr aboutscr
+        tst z
+        bne scrout
+        tst optpress
+        bne scrout
+        move.l #piccredits,aboutpic
+        bsr aboutscr
+scrout: jsr thang                  ; wait until option is up again: the next screen looks at it too
+        tst z
+        bne scrou2
+        btst.b #1,pad_now+2
+        bne scrout
+scrou2: jmp optionscreen
+aboutscr:
+        move #3,picclr
+        move.l #aboutdraw,demo_routine
+        move.l #aboutnav,routine
+        jmp attract
+aboutdraw:
+        move.l aboutpic,a0
+; A picture of 320x224 from a0 on the screen being drawn. In strips of 8 lines and by whole phrases:
+; one large blit keeps the 68000 off the bus so long that it renews the object list too late.
+bigpic: move.l a0,-(a7)
+        tst picclr                 ; first the whole screen, once for each buffer and one more
+        beq bpnc
+        subq #1,picclr
+        moveq #0,d1
+bpclr:  move.l gpu_screen,a0
+        moveq #0,d0
+        move #384,d2
+        moveq #8,d3
+        moveq #0,d4
+        jsr BlitBlock
+        addq #8,d1
+        cmp #280,d1
+        blt bpclr
+bpnc:   move.l (a7)+,a0
+        bsr mapy
+        moveq #0,d0                ; line in the picture
+bpstrip:jsr WaitBlit
+        move.l #PITCH1|PIXEL16|WID320|XADDPHR,A1_FLAGS
+        move.l #PITCH1|PIXEL16|WID384|XADDPHR,A2_FLAGS
+        move.l a0,A1_BASE
+        move.l gpu_screen,A2_BASE
+        move.l d0,d1
+        swap d1
+        clr d1
+        move.l d1,A1_PIXEL
+        clr.l A1_FPIXEL
+        moveq #0,d1
+        move d0,d1
+        add d5,d1
+        swap d1
+        move #24,d1                ; the middle of the visible area
+        move.l d1,A2_PIXEL
+        move.l #$1fec0,A1_STEP     ; one line down, 320 back
+        move.l #$1fec0,A2_STEP
+        move.l #$80140,B_COUNT     ; 8 lines of 320
+        move.l #SRCEN|UPDA1|UPDA2|DSTA2|LFU_A|LFU_AN,B_CMD
+        addq #8,d0
+        cmp #224,d0
+        blt bpstrip
+        jmp WaitBlit
+mapy:   move #MAPY,d5
+        tst pal
+        beq pgx
+        add #20,d5
+        rts
+MAPY    equ 0
+aboutnav:                          ; every field
+        move #1000,attime          ; no demo while it is read
+        btst.b #1,pad_now+2
+        beq pgx
+        move #1,optpress
+        rts
+    .if TESTROM
+levmap: move #1,mapon
+        move #3,picclr
+        move #16,maprep
+        move.l #mapdraw,demo_routine
+        move.l #mapnav,routine
+        jsr attract
+        clr mapon
+        tst z
+        bne scrout
+        tst optpress
+        bne scrout
+        moveq #0,d0                ; a level was chosen: what the game type screen does for one player
+        move mapsel,d0
+        bsr mapgame
+        move d0,mapjump
+        move #2,selected
+        move #1,players
+        move #$1c,bulland
+        move #7,bullmax
+        move #1,entities
+        move #-1,keyplay
+        jmp opling
+; cell d0 (0 to 95): newlev, and the level number (1 to 64) in d0
+mapgame:clr newlev
+        addq #1,d0
+        cmp #32,d0
+        ble pgx
+        sub #32,d0
+        move #1,newlev
+        rts
+mapdraw:moveq #0,d0
+        move mapsel,d0
+        lsr #5,d0
+        lsl #2,d0
+        lea mappics,a0
+        move.l 0(a0,d0.w),a0
+        bsr bigpic
+        move mapsel,d6             ; the frame around the selected level, its color changes
+        move d6,d0
+        and #7,d0
+        mulu #38,d0
+        add #32,d0
+        move d6,d1
+        lsr #3,d1
+        and #3,d1
+        mulu #47,d1
+        add #16,d1
+        bsr mapy
+        add d5,d1
+        move frames,d4
+        lsl #8,d4
+        lsl #2,d4
+        or #$ff,d4
+        move #38,d2
+        moveq #2,d3
+        bsr mapbar                 ; top
+        add #45,d1
+        bsr mapbar                 ; bottom
+        sub #45,d1
+        moveq #2,d2
+        move #47,d3
+        bsr mapbar                 ; left
+        add #36,d0
+        bsr mapbar                 ; right
+        move d6,d0
+        bsr mapgame
+        subq #1,d0
+        move d0,cwave
+        move d0,cweb
+        bsr mapy
+        move d5,d0
+        add #208,d0
+        jmp lvname                 ; "LEVEL nn  name"
+mapbar: movem.l d0-d6,-(a7)
+        move.l gpu_screen,a0
+        jsr BlitBlock
+        movem.l (a7)+,d0-d6
+        rts
+mappics:dc.l piccard1,piccard2,piccard3
+mapnav: bsr aboutnav
+        moveq #0,d0
+        move.b pad_now+1,d0
+        and #$f0,d0
+        bne mnkey
+        clr maprep                 ; nothing pressed: the next press counts at once
+        rts
+mnkey:  tst maprep
+        beq mnfst
+        subq #1,maprep
+        bne pgx
+        move #6,maprep             ; repeats while held
+        bra mngo
+mnfst:  move #18,maprep
+mngo:   move mapsel,d1
+        move d1,d2
+        and #7,d2
+        btst #7,d0
+        beq mn1
+        addq #1,d1                 ; right, from the last column on to the next card
+        cmp #7,d2
+        bne mnset
+        add #24,d1
+        cmp #96,d1
+        blt mnset
+        sub #96,d1
+        bra mnset
+mn1:    btst #6,d0
+        beq mn2
+        subq #1,d1                 ; left
+        tst d2
+        bne mnset
+        sub #24,d1
+        bpl mnset
+        add #96,d1
+        bra mnset
+mn2:    move d1,d2
+        and #$18,d2
+        btst #5,d0
+        beq mn3
+        addq #8,d1                 ; down, round within the card
+        cmp #$18,d2
+        bne mnset
+        sub #32,d1
+        bra mnset
+mn3:    subq #8,d1                 ; up
+        tst d2
+        bne mnset
+        add #32,d1
+mnset:  move d1,mapsel
+        rts
+    .endif
+; the level select screen: the level it starts on is d0, or the one from the map
+mapset: tst mapjump
+        beq msdef
+        move mapjump,d0
+        subq #1,d0
+msdef:  move d0,cwave
+        move d0,cweb
+        rts
+mapzoom:move.l #zoomto,routine
+        tst mapjump
+        beq pgx
+        clr mapjump
+        move.l #gooff,routine      ; as if fire was pressed there
+        rts
+        .include "cards2026.s"
     .endif
 option1n: dc.l o1t1,o1t2,o1s1,o1s2,o1s3n,o1s5n,o1s4,0
 o1s3n:  dc.b "tempest 2000",0
@@ -878,4 +1214,14 @@ newlev: ds.w 1                     ; 1: tempest 2026, the new webs
         .long
 ovlmagic: ds.l 1
 ovlhave: ds.b 12                   ; one flag per module: copied to DRAM
+    .endif
+    .if BIGMENU
+        .long
+optram: ds.l 9                     ; the lines of the options screen
+aboutpic: ds.l 1
+mapsel: ds.w 1                     ; selected cell on the map: 32 for each card
+mapjump: ds.w 1                    ; level to start, 0: none
+maprep: ds.w 1
+picclr: ds.w 1
+mapon:  ds.w 1
     .endif
