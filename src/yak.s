@@ -513,7 +513,17 @@ POWERUP equ 0
         .globl hilaser
         .extern forcelaser
     .endif
+;   TINKKEY=1: keypad # turns the spike tink off and on (tinkkey in extras.s).
+    .if ^^defined TINKKEY
+    .else
+TINKKEY equ 0
+    .endif
     .if SFXLIM
+TINKHOOK equ 1
+    .else
+TINKHOOK equ TINKKEY
+    .endif
+    .if TINKHOOK
         .globl fox
         .globl sfx_pri
         .globl sfx_vol
@@ -523,6 +533,11 @@ POWERUP equ 0
       .else
         .globl frames
       .endif
+    .endif
+    .if TINKKEY
+        .globl setmsg
+        .globl s_db
+        .extern tinkkey
     .endif
     .if METER
         .globl cscreen
@@ -535,6 +550,9 @@ POWERUP equ 0
         .extern meterbg
         .extern meterswap
         .extern showlevel
+        .extern sellevel
+        .globl centext
+        .globl cfont
     .endif
 
 ; *******************************************************************
@@ -1801,7 +1819,11 @@ do_2:
         tst h2h                    ; Are we playing a head-to-head game?
         bne rrrts                  ; If so, return now.
         move #20,d0                ; Set Y position of text.
+    .if METER
+        jmp sellevel               ; the same, then "LEVEL nn" above it (same size)
+    .else
         jmp centext                ; Display horizontally centred text.
+    .endif
         ;Returns
     
 ; *******************************************************************
@@ -12012,8 +12034,8 @@ decspike:
         and.l #$1ff,d0
         add.l #524,d0
         move.l d0,sfx_pitch
-    .if SFXLIM
-        jsr tinkfox                ; rate-limited tink (same size)
+    .if TINKHOOK
+        jsr tinkfox                ; rate-limited or switchable tink (same size)
     .else
         jsr fox                    ; Play selected sound effect.
     .endif
@@ -13940,7 +13962,11 @@ cpad2:
         move #2,view
         rts
 cpad3:
+    .if TINKKEY
+        jsr tinkkey                ; keypad # toggles the spike tink, else the test below (same size)
+    .else
         and.l #$10,d0              ; check 0 (all Music off)
+    .endif
         beq cpad6
         tst modstop
         beq cpad33                 ; test if tune already off

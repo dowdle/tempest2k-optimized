@@ -22,6 +22,20 @@ SFXLIM equ 0
     .else
 NOTINT equ 0                       ; NOTINT=1: level number only, no speed tint
     .endif
+    .if ^^defined TINKKEY
+    .else
+TINKKEY equ 0                      ; TINKKEY=1: keypad # turns the spike tink off and on
+    .endif
+    .if SFXLIM
+TINKHOOK equ 1
+    .else
+TINKHOOK equ TINKKEY
+    .endif
+TINKOFF equ $7A5E                  ; tinkflag value for 'off' (anything else, e.g. power-on garbage: on)
+    .if ^^defined GPWAIT
+    .else
+GPWAIT equ 0                       ; GPWAIT=1: gpuwait polls the GPU less often
+    .endif
     .if ^^defined POWERUP
     .else
 POWERUP equ 0
@@ -50,18 +64,26 @@ RAMCODE equ 0
         .globl  meterswap
         .globl  showlevel
         .globl  meterbg
+        .globl  sellevel
+        .extern centext
+        .extern cfont
 
 screen3 equ $50000
 pic2    equ $820000+$1f400
 
     .endif
-    .if SFXLIM
+    .if TINKHOOK
         .extern fox
         .extern frames
         .extern sfx_pri
         .extern sfx_vol
         .extern sfx_pitch
         .globl  tinkfox
+    .endif
+    .if TINKKEY
+        .extern setmsg
+        .extern s_db
+        .globl  tinkkey
     .endif
     .if POWERUP
         .extern laser_type
@@ -95,6 +117,9 @@ OVLMAGIC equ $4F564C31             ; 'OVL1': the flags below are valid
 RAMBASE equ $C0000                 ; $85000-$FFFFF: never written by the game (filled-RAM test)
 RAMSTART equ $802000
 RAMEND  equ $820090                ; code, data template and GPU modules end at $82008A
+    .endif
+    .if GPWAIT
+        .globl  gpwslow
     .endif
 
 .text
@@ -150,11 +175,11 @@ showlevel:
         add #1,d6
         divu #10,d6                ; low word tens, high word units
         move d6,d0
-        move #304,d4
+        move #312,d4               ; tens: ends at the right edge of the visible area (was 304)
         bsr lvdigit
         swap d6
         move d6,d0
-        move #320,d4
+        move #328,d4
         bsr lvdigit
         movem.l (a7)+,d2-d7/a0-a2
         move #148,d0               ; the two moves the jsr replaced
@@ -186,13 +211,20 @@ fpscol: dc.w $8F40,0               ; 0: green
         dc.w $F040,0               ; 4+: red  15 fps or less
     .endif
 
-    .if SFXLIM
+    .if TINKHOOK
 ; *******************************************************************
 ; SFXLIM=N: 'Tink For Spike' (a shot hitting a spike) at most once per N fields; 65535: never.
 ; Replaces the 'jsr fox' in 'decspike'. Rapid fire on spikes triggered up to
 ; 19 tinks a second on the 4 effect channels, cutting each other off.
 ; *******************************************************************
 tinkfox:
+    .if TINKKEY
+        cmp #TINKOFF,tinkflag      ; turned off with keypad #?
+        beq tinkskip
+    .endif
+    .if SFXLIM=0
+        jmp fox                    ; no limit
+    .else
     .if SFXLIM=65535               ; SFXLIM=65535: no spike tink at all
     .else
         move frames,d0
@@ -202,10 +234,104 @@ tinkfox:
         move frames,lasttink
         jmp fox
     .endif
+    .endif
 tinkskip:
         clr sfx_pri                ; what fox does after playing
         clr sfx_vol
         clr.l sfx_pitch
+        rts
+    .endif
+    .if TINKKEY
+; *******************************************************************
+; TINKKEY=1: keypad # toggles the spike tink. Replaces 'and.l #$10,d0' (the
+; keypad 0 test) in 'donkeys', which checks the keypad every field; d0 holds
+; the pad bits (... 2580369#). Shows "spike tink off/on" like "warp enabled".
+; *******************************************************************
+tinkkey:
+        btst #0,d0                 ; keypad #
+        bne tkhit
+        and.l #$10,d0              ; the test the jsr replaced
+        rts
+tkhit:  addq.l #4,a7               ; return from 'donkeys' itself
+        move #10,s_db              ; wait for the keys to be released, as the game does
+        cmp #TINKOFF,tinkflag
+        beq tkon
+        move #TINKOFF,tinkflag
+        lea tktxtoff,a0
+        bra tkmsg
+tkon:   clr tinkflag
+        lea tktxton,a0
+tkmsg:  clr.l d0                   ; as for "warp enabled"
+        move.l #$8000,d1
+        jmp setmsg
+tktxtoff: dc.b "spike tink off",0
+tktxton:  dc.b "spike tink on",0
+        .even
+    .endif
+    .if METER
+; *******************************************************************
+; sellevel: replaces the last 'jmp centext' of draw_o on the level select
+; screen: draws the bonus line as before, then "LEVEL nn" above it.
+; *******************************************************************
+sellevel:
+        jsr centext                ; the bonus line (a0, a1, d0 as set by draw_o)
+        moveq #0,d1
+        move cwave,d1
+        addq #1,d1                 ; the level number
+        lea lvltxt,a0
+        lea lvlhead,a1
+        moveq #5,d2
+slhead: move.b (a1)+,(a0)+         ; "LEVEL "
+        dbra d2,slhead
+        moveq #0,d3                ; set once a digit is written
+        cmp #100,d1
+        bcs sl10
+        divu #100,d1
+        move d1,d2
+        add.b #'0',d2
+        move.b d2,(a0)+
+        swap d1
+        and.l #$ffff,d1
+        moveq #1,d3
+sl10:   divu #10,d1
+        tst d3
+        bne sltens
+        tst d1
+        beq slunit                 ; no tens digit
+sltens: move d1,d2
+        add.b #'0',d2
+        move.b d2,(a0)+
+slunit: swap d1
+        add.b #'0',d1
+        move.b d1,(a0)+
+        clr.b (a0)
+        lea lvltxt,a0
+        lea cfont,a1               ; the small font, as "up and down to select level"
+        move #10,d0                ; in the gap above the bonus line
+        jmp centext
+lvlhead: dc.b "LEVEL "
+        .even
+    .endif
+    .if GPWAIT
+; *******************************************************************
+; GPWAIT=1: replaces 'lea G_CTRL,a0' in gpuwait and does the whole wait here,
+; with three slow multiplies (70 clocks, one bus access each) between polls,
+; so the waiting 68000 stays off the bus the GPU and blitter draw through.
+; gpuwait's own loop then sees the GPU stopped and leaves at once.
+; *******************************************************************
+gpwslow:
+        movem.l d1-d2,-(a7)
+        move.l #$ffff,d2           ; 16 one bits: mulu takes 70 clocks
+        lea G_CTRL,a0
+gpws:   move.l (a0),d0
+        btst #0,d0
+        beq gpwsd
+        move d2,d1
+        mulu d2,d1
+        mulu d2,d1
+        mulu d2,d1
+        bra gpws
+gpwsd:  movem.l (a7)+,d1-d2
         rts
     .endif
     .if POWERUP
@@ -309,6 +435,12 @@ metercol: ds.w 1
     .endif
     .if SFXLIM
 lasttink: ds.w 1
+    .endif
+    .if TINKKEY
+tinkflag: ds.w 1
+    .endif
+    .if METER
+lvltxt: ds.b 12
     .endif
     .if OVLCACHE
         .long

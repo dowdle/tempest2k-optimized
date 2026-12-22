@@ -69,6 +69,13 @@
         .globl  bovine
         .globl  equine
         .globl  equine2
+    .if ^^defined GPWAIT
+    .else
+GPWAIT equ 0
+    .endif
+    .if GPWAIT
+        .extern gpwslow
+    .endif
     .if ^^defined OVLCACHE
     .else
 OVLCACHE equ 0
@@ -213,7 +220,11 @@ gpurun:
 gpuwait:
         movem.l       a0/d0,-(sp)
 
+    .if GPWAIT
+        jsr gpwslow             ; the wait, polling less often; a0 = G_CTRL (same size)
+    .else
         lea     G_CTRL,a0
+    .endif
 .gpuwt:                         ; wait for GPU to finish
         move.l  (a0),d0
         btst    #0,d0
