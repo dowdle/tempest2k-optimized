@@ -537,7 +537,15 @@ TINKHOOK equ TINKKEY
     .if TINKKEY
         .globl setmsg
         .globl s_db
+        .globl pawsed
+        .globl vadj
         .extern tinkkey
+        .extern pausetink
+      .if METER
+      .else
+        .globl centext
+        .globl cfont
+      .endif
     .endif
     .if METER
         .globl cscreen
@@ -547,6 +555,8 @@ TINKHOOK equ TINKKEY
         .globl CopyBlock
         .globl dowf
         .globl warp_flash
+        .globl ud_score
+        .globl BlitBlock
         .extern meterbg
         .extern meterswap
         .extern showlevel
@@ -15073,7 +15083,11 @@ paustuff:
         jsr gpurun                 ; Run the selected GPU module.
         jsr gpuwait                ; Wait for the GPU to finish.
     
+    .if TINKKEY
+npspri: jsr pausetink              ; the tink state under "PAUSED", then the test below (same size)
+    .else
 npspri: tst vadj
+    .endif
         bmi rrts                   ; If not, return now.
     
         move #64,d0                ; To do pause+volume displays: clear a block of screen..

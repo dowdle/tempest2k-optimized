@@ -31,7 +31,8 @@ TINKHOOK equ 1
     .else
 TINKHOOK equ TINKKEY
     .endif
-TINKOFF equ $7A5E                  ; tinkflag value for 'off' (anything else, e.g. power-on garbage: on)
+TINKOFF equ $7A5E
+PTY     equ 118                    ; y of the tink state on the pause screen                  ; tinkflag value for 'off' (anything else, e.g. power-on garbage: on)
     .if ^^defined GPWAIT
     .else
 GPWAIT equ 0                       ; GPWAIT=1: gpuwait polls the GPU less often
@@ -61,6 +62,8 @@ RAMCODE equ 0
         .extern CopyBlock
         .extern dowf
         .extern warp_flash
+        .extern ud_score
+        .extern BlitBlock
         .globl  meterswap
         .globl  showlevel
         .globl  meterbg
@@ -83,7 +86,12 @@ pic2    equ $820000+$1f400
     .if TINKKEY
         .extern setmsg
         .extern s_db
+        .extern pawsed
+        .extern vadj
+        .extern centext
+        .extern cfont
         .globl  tinkkey
+        .globl  pausetink
     .endif
     .if POWERUP
         .extern laser_type
@@ -169,7 +177,20 @@ mbgtint:
         rts
 
 showlevel:
-        movem.l d2-d7/a0-a2,-(a7)
+        movem.l d0-d7/a0-a2,-(a7)
+    .if TINKKEY
+        tst lvloff                 ; keypad * turned it off: clear where it was
+        beq lvshow
+        move #312,d0
+        move #10,d1
+        move #32,d2
+        move #19,d3
+        moveq #0,d4
+        lea screen3,a0
+        jsr BlitBlock
+        bra lvdone
+lvshow:
+    .endif
         moveq #0,d6
         move cwave,d6
         add #1,d6
@@ -181,7 +202,7 @@ showlevel:
         move d6,d0
         move #328,d4
         bsr lvdigit
-        movem.l (a7)+,d2-d7/a0-a2
+lvdone: movem.l (a7)+,d0-d7/a0-a2
         move #148,d0               ; the two moves the jsr replaced
         move #111,d1
         rts
@@ -250,23 +271,78 @@ tinkskip:
 tinkkey:
         btst #0,d0                 ; keypad #
         bne tkhit
-        and.l #$10,d0              ; the test the jsr replaced
+    .if METER
+        btst #16,d0                ; keypad * (alone; * with # is the game's reset)
+        bne tkstar
+    .endif
+tkorig: and.l #$10,d0              ; the test the jsr replaced
         rts
-tkhit:  addq.l #4,a7               ; return from 'donkeys' itself
+tkhit:
+    .if METER
+        btst #16,d0                ; * and # together: leave it to the reset
+        bne tkorig
+    .endif
+        addq.l #4,a7               ; return from 'donkeys' itself
         move #10,s_db              ; wait for the keys to be released, as the game does
         cmp #TINKOFF,tinkflag
         beq tkon
         move #TINKOFF,tinkflag
         lea tktxtoff,a0
+        lea tkpoff,a2
         bra tkmsg
 tkon:   clr tinkflag
         lea tktxton,a0
-tkmsg:  clr.l d0                   ; as for "warp enabled"
+        lea tkpon,a2
+        bra tkmsg
+    .if METER
+; keypad *: the level number in play off and on (the level select screen keeps it)
+tkstar: addq.l #4,a7
+        move #10,s_db
+        move #1,ud_score           ; redraw score, lives and level number
+        tst lvloff
+        beq tklvoff
+        clr lvloff
+        lea lvtxton,a0
+        lea lvpon,a2
+        bra tkmsg
+tklvoff:move #1,lvloff
+        lea lvtxtoff,a0
+        lea lvpoff,a2
+    .endif
+tkmsg:  tst pawsed                 ; paused: the pause screen shows it, under "PAUSED"
+        beq tkplay
+        move.l a2,pausemsg
+        move #90,tinkshow
+        rts
+tkplay: clr.l d0                   ; as for "warp enabled"
         move.l #$8000,d1
         jmp setmsg
 tktxtoff: dc.b "spike tink off",0
 tktxton:  dc.b "spike tink on",0
+tkpoff:   dc.b "SPIKE TINK OFF",0
+tkpon:    dc.b "SPIKE TINK ON",0
+    .if METER
+lvtxtoff: dc.b "level number off",0
+lvtxton:  dc.b "level number on",0
+lvpoff:   dc.b "LEVEL NUMBER OFF",0
+lvpon:    dc.b "LEVEL NUMBER ON",0
+    .endif
         .even
+; *******************************************************************
+; pausetink: replaces 'tst vadj' in paustuff, which draws the pause screen
+; every frame: for a while after # was pressed, the tink state in the small
+; font below "PAUSED"; then the test it replaced.
+; *******************************************************************
+pausetink:
+        tst tinkshow
+        beq ptdone
+        sub #1,tinkshow
+        move.l pausemsg,a0         ; set by the key that was pressed
+        lea cfont,a1
+        move #PTY,d0
+        jsr centext
+ptdone: tst vadj                   ; the test the jsr replaced
+        rts
     .endif
     .if METER
 ; *******************************************************************
@@ -431,6 +507,7 @@ earlyack:
 .bss
     .if METER
 lastfr: ds.w 1
+lvloff: ds.w 1                     ; keypad * turned the level number off
 metercol: ds.w 1
     .endif
     .if SFXLIM
@@ -438,6 +515,8 @@ lasttink: ds.w 1
     .endif
     .if TINKKEY
 tinkflag: ds.w 1
+tinkshow: ds.w 1                   ; frames left to show the state on the pause screen
+pausemsg: ds.l 1                   ; and which message
     .endif
     .if METER
 lvltxt: ds.b 12
