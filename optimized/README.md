@@ -1,0 +1,118 @@
+# Tempest 2000, optimized
+
+A faster build of Jeff Minter's Tempest 2000 for the Atari Jaguar (1994), made from the source in this repository.
+Same game, same graphics, same sounds, same rules. The busiest screens run up to half again as fast.
+
+| Busiest stretch of level 59 | Frames per second |
+|---|---|
+| Original cartridge | 19.5 |
+| Optimized | 29.5 |
+
+Measured in Budfolk's jagemu (exact timing), which matched the MiSTer dual-RAM Jaguar core.
+
+The full write-up with screenshots, measurements and a testing guide is
+[`doc/Tempest-2000-Optimized.pdf`](doc/Tempest-2000-Optimized.pdf).
+
+## What changed
+
+- **The 68000 runs its code from RAM.** A retail cartridge is read at the slowest speed the console offers, and the
+  68000 fetched every instruction from it. At power-on a small loader now copies the 120 KB of code into unused RAM
+  at `$C0000` and starts the game there. The GPU's drawing programs, which the game swaps in six to eight times a
+  frame, are reloaded from that copy too. Pictures, music and samples stay in the cartridge.
+- **Level number** at the top right during play, and on the level select screen.
+- **Keypad `#`** turns the spike "tink" sound off and on; **keypad `*`** turns the level number off and on. While
+  paused, the setting is shown under "PAUSED".
+- The original cheat still works: hold **A + 1 + 4 + 7** on the "Select Game Type to Play" screen.
+
+## Getting it
+
+No ROMs are distributed here. The Releases page has **patches** (BPS and IPS) for your own dump of the original
+cartridge, with the checksums before and after: see [`PATCHES.txt`](PATCHES.txt). Apply them with
+[ROM Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) in a web browser or with
+[Flips](https://github.com/Alcaro/Flips/releases).
+
+## How it is built
+
+Two rules kept the game intact:
+
+- **Nothing moves.** Pictures, music and samples sit at fixed cartridge addresses right after the code, so the code
+  can never change size. Every change is a hook exactly as long as the instructions it replaces, jumping to new code
+  in [`../src/extras.s`](../src/extras.s), which is linked into the empty space at the very end of the cartridge.
+- **Every change is a switch.** Built with no switches, the result is byte for byte the retail cartridge, and
+  `build-rom.sh` checks that on every build.
+
+| Switch | What it does | In the release |
+|---|---|---|
+| `RAMCODE=1` | 68000 code and GPU programs run from a RAM copy | yes |
+| `METER=1` | level number in play and on the level select screen (and the speed tint) | yes |
+| `NOTINT=1` | leaves out the speed tint of `METER` | yes |
+| `TINKKEY=1` | keypad `#` spike tink off/on; with `METER`, keypad `*` level number off/on | yes |
+| `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
+| `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |
+| `POWERUP=1` | test aid: the Particle Laser on every shot | no |
+| `OVLCACHE=1` | GPU programs reloaded from RAM copies (superseded by `RAMCODE`) | no |
+| `ROM5=1` | faster cartridge timing in the header; MiSTer only | no |
+| `EARLYACK`, `GPWAIT` | experiments, measured slower | no |
+
+### Work folder
+
+The tools expect this repository inside a work folder (set `T2K_WORK` to put it elsewhere):
+
+```
+work/
+  src-t2k/                       this repository
+  rmac/rmac, rln/rln             the assembler and linker (see the build instructions in ../README.md)
+  jt-linux/jaguar-tools/bin/     Budfolk's jaguar-tools (jagcart, jagrun, ...) from atari-jaguar.com
+  Tempest 2000 (World).j64       your retail ROM, to check the no-switch build against
+```
+
+`JAGTOOLS`, `RMAC`, `RLN` and `JAGRUN` override the individual paths.
+
+```sh
+optimized/tools/build-rom.sh retail                       # must print "identical to retail"
+optimized/tools/build-rom.sh t2k-plus -dMETER=1 -dNOTINT=1 -dRAMCODE=1 -dTINKKEY=1
+optimized/tools/mkpatch.py "Tempest 2000 (World).j64" roms/t2k-plus.j64 t2k-plus   # .bps + .ips
+```
+
+Builds land in `work/roms/` with jagcart's signed boot block, so they start on the GameDrive, the MiSTer and
+BigPEmu.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `tools/build-rom.sh` | build a ROM with switches; second link and `rebase.py` for `RAMCODE` |
+| `tools/rebase.py` | points every code reference at the RAM copy (found by linking twice and comparing) |
+| `tools/mkpatch.py` | BPS and IPS patches, verified by applying them again |
+| `tools/play.py` | drive `jagrun --agent` through the menus into a level |
+| `tools/bot.py` | a memory-reading player: aims at the enemy nearest the rim, logs its buttons for replay |
+| `tools/profile.py`, `gpuloads.py`, `gpuwaits.py`, `isrtime.py` | the measurements behind the changes |
+| `tools/sfxcount.py` | counts the sound effects the game starts |
+| `doc/make_doc.py` | builds the PDF (headless Chrome) |
+| `video/l59`, `video/l21-22` | the side-by-side videos: button schedules, frame-change counts, assembly scripts |
+
+## How the comparison videos were made
+
+Budfolk's `jagrun` is deterministic: the same ROM with the same buttons at the same fields gives exactly the same
+game. `tools/bot.py` plays through `jagrun --agent`, reading the claw's lane and every active object (lane, depth,
+type) from memory, and writes down each button change. The schedule is replayed with
+`jagrun ROM --frames N --pad SCHEDULE --wav game.wav --shot-every 1 f` for a picture of every field and the
+sound. The fps readout counts how many of the last 60 fields showed a new picture. Python/PIL and ffmpeg lay out and
+encode the frames.
+
+The two versions play different games after a few seconds: T2K's random numbers come from a fixed 256-byte table,
+and the faster version steps through it at a different rate.
+
+## Rights
+
+Tempest 2000 is © 1994 Atari Corp.; the game is by Jeff Minter (Llamasoft). This repository builds on the source
+published at [github.com/mwenge/tempest2k](https://github.com/mwenge/tempest2k), which carries no license, and no
+rights are granted here either. The changes are shared as source and as patches, never as ROMs.
+
+## Credits
+
+- Tempest 2000 by Jeff Minter (Llamasoft), Atari 1994; Tempest by Dave Theurer, Atari 1981.
+- Source and build: mwenge (Robert Hogan), [github.com/mwenge/tempest2k](https://github.com/mwenge/tempest2k).
+- Bus, cartridge and blitter measurements, the jagemu emulator, and the jagasm/jaglink/jagcart/jagrun tools:
+  Budfolk's Atari Jaguar Almanac, [atari-jaguar.com](https://atari-jaguar.com), used under CC BY 4.0.
+- Optimization: Scott Dowdle, with Claude (Anthropic).

@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""Build the Tempest 2000 optimization report: doc/t2k-optimized.html -> PDF via headless Chrome."""
+import json, os, subprocess
+
+D = os.path.dirname(os.path.realpath(__file__))
+T = os.path.dirname(D)
+ch = json.load(open(os.path.join(T, 'video', 'l59', 'changes.json')))
+
+ORIG, NEW = '#c2410c', '#1d4ed8'          # original: burnt orange, optimized: blue
+INK, MUTED, GRID = '#1f2328', '#6b7280', '#e5e7eb'
+
+
+def bar_chart():
+    rows = [('Original (1994)', 19.5, ORIG, 'all cartridges'),
+            ('GPU programs copied to RAM', 22.5, '#9a6b3c', 'test set 6'),
+            ('+ faster cartridge timing', 26.0, '#8b8f98', 'test set 7, MiSTer only'),
+            ('68000 code runs from RAM', 29.5, NEW, 'test sets 8 and 9')]
+    W, H, L, top, bh, gap = 680, 230, 230, 18, 34, 14
+    sx = lambda v: L + v / 32 * (W - L - 70)
+    s = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Frame rate by version">']
+    for v in (0, 10, 20, 30):
+        x = sx(v)
+        s.append(f'<line x1="{x}" y1="{top - 6}" x2="{x}" y2="{top + 4 * (bh + gap)}" stroke="{GRID}"/>')
+        s.append(f'<text x="{x}" y="{top + 4 * (bh + gap) + 16}" font-size="11" fill="{MUTED}" text-anchor="middle">{v}</text>')
+    s.append(f'<text x="{sx(16)}" y="{top + 4 * (bh + gap) + 34}" font-size="11" fill="{MUTED}" text-anchor="middle">'
+             'frames per second, busiest stretch of level 59 (emulator, exact timing)</text>')
+    x30 = sx(30)
+    s.append(f'<line x1="{x30}" y1="{top - 10}" x2="{x30}" y2="{top + 4 * (bh + gap) - gap + 4}" stroke="{INK}" '
+             'stroke-dasharray="4 3"/>')
+    s.append(f'<text x="{x30 + 4}" y="{top - 2}" font-size="11" fill="{INK}">30 fps target</text>')
+    for i, (name, v, c, note) in enumerate(rows):
+        y = top + 8 + i * (bh + gap)
+        s.append(f'<text x="{L - 10}" y="{y + 14}" font-size="13" fill="{INK}" text-anchor="end">{name}</text>')
+        s.append(f'<text x="{L - 10}" y="{y + 29}" font-size="10.5" fill="{MUTED}" text-anchor="end">{note}</text>')
+        s.append(f'<rect x="{L}" y="{y}" width="{sx(v) - L}" height="{bh - 6}" rx="3" fill="{c}"/>')
+        s.append(f'<text x="{sx(v) + 6}" y="{y + 19}" font-size="13" font-weight="700" fill="{INK}">{v:.1f}</text>')
+    s.append('</svg>')
+    return '\n'.join(s)
+
+
+def line_chart():
+    f0, f1 = 1858, 3000                      # level 59 starts .. the original is zapped
+    secs = list(range(f0, f1 - 59, 60))
+    o = [sum(ch['orig'][s:s + 60]) for s in secs]
+    p = [sum(ch['plus'][s:s + 60]) for s in secs]
+    W, H, L, R, top, bot = 680, 250, 44, 120, 14, 40
+    sx = lambda i: L + i / (len(secs) - 1) * (W - L - R)
+    sy = lambda v: top + (1 - v / 60) * (H - top - bot)
+    s = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Frame rate second by second">']
+    for v in (0, 15, 20, 30, 60):
+        y = sy(v)
+        s.append(f'<line x1="{L}" y1="{y}" x2="{W - R}" y2="{y}" stroke="{GRID}"/>')
+        s.append(f'<text x="{L - 6}" y="{y + 4}" font-size="11" fill="{MUTED}" text-anchor="end">{v}</text>')
+    for i in range(0, len(secs), 3):
+        s.append(f'<text x="{sx(i)}" y="{H - bot + 16}" font-size="11" fill="{MUTED}" text-anchor="middle">{i}</text>')
+    s.append(f'<text x="{(L + W - R) / 2}" y="{H - 6}" font-size="11" fill="{MUTED}" text-anchor="middle">'
+             'seconds after level 59 starts (web zooms in at 60 fps first)</text>')
+    for vals, c, name in ((o, ORIG, 'Original'), (p, NEW, 'Optimized')):
+        pts = ' '.join(f'{sx(i):.1f},{sy(v):.1f}' for i, v in enumerate(vals))
+        s.append(f'<polyline points="{pts}" fill="none" stroke="{c}" stroke-width="2.5" stroke-linejoin="round"/>')
+        pass
+    for k, (c, name) in enumerate(((NEW, 'Optimized'), (ORIG, 'Original'))):
+        y = sy(56) + k * 18
+        s.append(f'<line x1="{W - R + 10}" y1="{y}" x2="{W - R + 30}" y2="{y}" stroke="{c}" stroke-width="3"/>')
+        s.append(f'<text x="{W - R + 36}" y="{y + 4}" font-size="12.5" font-weight="700" fill="{c}">{name}</text>')
+    s.append('</svg>')
+    return '\n'.join(s)
+
+
+def time_chart():
+    parts = [('Game logic (vblank interrupt, 60 times a second)', 30, '#475569'),
+             ('Preparing drawing jobs, other work', 24, '#94a3b8'),
+             ('Waiting for the GPU to finish a job', 19, ORIG),
+             ('Finished early, waiting for the screen refresh', 12, '#cbd5e1'),
+             ('Copying GPU programs from the cartridge', 9, '#f59e0b'),
+             ('Starting GPU jobs', 6, '#fcd34d')]
+    W, L, y0, bh = 680, 0, 6, 30
+    s = [f'<svg viewBox="0 0 {W} 150" width="100%" role="img" aria-label="Where the 68000 time goes">']
+    x = 0
+    for name, v, c in parts:
+        w = v / 100 * W
+        s.append(f'<rect x="{x}" y="{y0}" width="{w - 1.5}" height="{bh}" fill="{c}"/>')
+        if v >= 9:
+            tc = INK if c in ('#cbd5e1', '#fcd34d', '#94a3b8') else '#fff'
+            s.append(f'<text x="{x + w / 2}" y="{y0 + 20}" font-size="12" font-weight="700" fill="{tc}" '
+                     f'text-anchor="middle">{v} %</text>')
+        x += w
+    for i, (name, v, c) in enumerate(parts):
+        col, row = i % 2, i // 2
+        lx, ly = col * 345, 66 + row * 26
+        s.append(f'<rect x="{lx}" y="{ly - 10}" width="12" height="12" fill="{c}"/>')
+        s.append(f'<text x="{lx + 18}" y="{ly}" font-size="12" fill="{INK}">{name} ({v} %)</text>')
+    s.append('</svg>')
+    return '\n'.join(s)
+
+
+def img(name, alt, cls='shot'):
+    return f'<img class="{cls}" src="img/{name}" alt="{alt}">'
+
+
+html = f'''<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tempest 2000, optimized: what changed and how to test it</title>
+<style>
+@page {{ size: letter; margin: 0.7in 0.75in 0.75in; }}
+body {{ font-family: "Noto Sans", "DejaVu Sans", sans-serif; color: {INK}; font-size: 10pt; line-height: 1.45; }}
+h1 {{ font-size: 25pt; line-height: 1.15; margin: 0 0 6pt; letter-spacing: -0.01em; }}
+h2 {{ font-size: 15pt; margin: 22pt 0 6pt; padding-top: 4pt; border-top: 2px solid {INK}; break-after: avoid; }}
+h3 {{ font-size: 11.5pt; margin: 14pt 0 3pt; break-after: avoid; }}
+p {{ margin: 0 0 7pt; }}
+.lede {{ font-size: 12pt; color: #374151; margin-bottom: 12pt; }}
+.meta {{ color: {MUTED}; font-size: 9.5pt; margin-bottom: 14pt; }}
+.shot {{ width: 100%; image-rendering: pixelated; border-radius: 3px; display: block; }}
+figure {{ margin: 8pt 0 12pt; break-inside: avoid; }}
+figcaption {{ font-size: 9pt; color: {MUTED}; margin-top: 4pt; }}
+.two {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }}
+.four {{ display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6pt; }}
+.stats {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin: 10pt 0 14pt; }}
+.stat {{ border-left: 3px solid {NEW}; padding: 2pt 0 2pt 9pt; }}
+.stat b {{ display: block; font-size: 20pt; line-height: 1.1; }}
+.stat span {{ font-size: 9pt; color: {MUTED}; }}
+table {{ border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 6pt 0 10pt; break-inside: avoid; }}
+th {{ text-align: left; border-bottom: 1.5px solid {INK}; padding: 3pt 6pt 3pt 0; }}
+td {{ border-bottom: 1px solid {GRID}; padding: 3pt 6pt 3pt 0; vertical-align: top; }}
+td.n {{ text-align: right; font-variant-numeric: tabular-nums; }}
+code {{ font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 9pt; }}
+.note {{ background: #f3f4f6; padding: 7pt 10pt; border-radius: 4px; font-size: 9.5pt; break-inside: avoid; }}
+.page {{ break-before: page; }}
+ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
+</style></head><body>
+
+<h1>Tempest 2000, optimized</h1>
+<p class="meta">What changed, how it was measured, and how to test it. Test set 9c, December 21, 2026.</p>
+<p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the game exactly as it
+was but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. It also adds a
+level number on screen, a level number on the level select screen, and keypad switches for the spike sound and
+the level number.</p>
+
+<figure>{img('side-by-side.png', 'Original and optimized side by side on level 59')}
+<figcaption>The same moment of level 59 with the same controller input: original at 23 fps, optimized at 30.
+From the side-by-side video <code>t2k-original-vs-optimized-L59.mp4</code>.</figcaption></figure>
+
+<div class="stats">
+<div class="stat"><b>+51 %</b><span>frame rate in the busiest stretch of level 59 (19.5 to 29.5 fps)</span></div>
+<div class="stat"><b>0</b><span>pictures, sounds or game rules changed; the retail build is still byte for byte identical</span></div>
+<div class="stat"><b>3</b><span>additions: level number in play and on the level select screen, and keypad switches for it and the spike sound</span></div>
+</div>
+
+<h2>What a player notices</h2>
+<p>Busy screens no longer drag. In play testing on a MiSTer the difference showed most where it hurt most: no more
+deaths caused by the game falling behind the controller, enemies can be fought off instead of escaped with the jump
+power-up, and the large webs no longer need the keypad zoom to be playable.</p>
+
+<h3>The level number</h3>
+<p>The current level is shown at the top right during play, the same digits as the score, ending at the right edge
+of the picture. The level select screen now names the level above the bonus line, spaced like the line below it.
+The select screen still offers only odd levels, as the original always did: you can restart from any odd level you
+have reached. Keypad <b>*</b> turns the number in play off and on (the level select screen always shows it). Pressing * together with # is
+still the game's reset to the title screen.</p>
+<div class="two">
+<figure>{img('plus-busy-3x.png', 'Level 59 in play with the level number at the top right')}
+<figcaption>Level number at the top right during play.</figcaption></figure>
+<figure>{img('select-level.png', 'Level select screen showing LEVEL 17 above the bonus')}
+<figcaption>"LEVEL 17" above "92800 BONUS" on the level select screen.</figcaption></figure>
+</div>
+
+<h3>The spike sound switch</h3>
+<p>Shooting a spike plays a "tink". With the rapid-fire Particle Laser on a spike this reached 19 tinks a second,
+each cutting off another sound on the game's four effect channels, which is the clipping-like chatter heard in busy
+play. Press keypad <b>#</b> during play to turn the tink off or back on; the game confirms it with its own message
+style. It starts on, as in the original, every time the console is switched on. # was the only keypad key the game
+does not already use during play (1 to 9 change the view, 0 the music, 6 is the warp cheat). * and # also work
+while the game is paused; the pause screen then shows the new setting under "PAUSED".</p>
+<div class="four">
+<figure>{img('tink-off.png', 'SPIKE TINK OFF message')}<figcaption>Keypad # once: "SPIKE TINK OFF".</figcaption></figure>
+<figure>{img('tink-on.png', 'SPIKE TINK ON message')}<figcaption>Keypad # again: "SPIKE TINK ON".</figcaption></figure>
+<figure>{img('level-off.png', 'LEVEL NUMBER OFF message')}<figcaption>Keypad *: "LEVEL NUMBER OFF", the 17 at the top
+right is gone.</figcaption></figure>
+<figure>{img('pause-tink-off.png', 'Pause screen with SPIKE TINK OFF')}<figcaption>While paused, the setting shows under
+"PAUSED".</figcaption></figure>
+</div>
+
+<div style="break-inside: avoid"><h3>The original cheats still work</h3>
+<p>The well-known cheat is unchanged, and was tested on both the original cartridge and this version with the same
+result. On the "Select Game Type to Play" screen, hold <b>A + 1 + 4 + 7</b> together until the game says
+"Excellent!". Then, during play, <b>Option</b> skips to the next level ("Outta here!", 5,000 points) and keypad
+<b>6</b> turns on warp ("Warp enabled"). Option is ignored while the web is still zooming in; press it once play has
+begun. The new keys (# and *) do not overlap the cheat keys.</p>
+<div class="four">
+<figure>{img('cheat-select.png', 'Select Game Type to Play screen')}<figcaption>Hold A+1+4+7 here.</figcaption></figure>
+<figure>{img('cheat-warp.png', 'Warp enabled')}<figcaption>Keypad 6: "Warp enabled".</figcaption></figure>
+<figure>{img('cheat-outtah.png', 'Outta here')}<figcaption>Option: "Outta here!"</figcaption></figure>
+<figure>{img('cheat-next.png', 'On to the next level')}<figcaption>On to level 2.</figcaption></figure>
+</div></div>
+
+<h2 class="page">The speed-up</h2>
+<p>All measurements come from Budfolk's jagemu in exact timing mode, which models the Jaguar's bus and was checked
+against the MiSTer's dual-RAM Jaguar core: the speed tint showed the same colors in the same places on both.
+The reference point is the busiest stretch of level 59 with the same scripted controller input.</p>
+<figure>{bar_chart()}<figcaption>Each step measured on the same two seconds of level 59. The faster cartridge timing
+(gray) only works on the MiSTer and adds nothing once the code runs from RAM, so the final version leaves it out.
+</figcaption></figure>
+<figure>{line_chart()}<figcaption>Frame rate second by second from the side-by-side recording. Both start level 59
+together; once the play gets busy the original falls to 20 to 25 fps while the optimized version holds 30.
+</figcaption></figure>
+
+<h3>Where the time went</h3>
+<p>A profile of one busy second of the original shows that no chip was ever fully busy. The 68000 limited the frame,
+and most of its time was waiting: for the GPU, for the bus, and for slow reads from the cartridge. The GPU was idle
+three quarters of the time.</p>
+<figure>{time_chart()}<figcaption>The original 68000's time in busy level 59 (51 ms per frame). Game logic runs in
+the 60 Hz interrupt whatever the frame rate, so the drawing side had to shrink.</figcaption></figure>
+
+<h3>Change 1: GPU programs copied to RAM (19.5 to 22.5 fps)</h3>
+<p>The GPU's own memory holds 4 KB, so the game swaps nine drawing programs in and out, six to eight times every
+frame. Each swap copied about 3 KB from the cartridge, half a millisecond with the 68000 stopped. Each program is now
+copied once into unused RAM and reloaded from there, 3.8 times faster. This step is folded into change 2, which
+puts the programs in RAM along with the code.</p>
+
+<h3>Change 2: the 68000 runs its code from RAM (to 29.5 fps)</h3>
+<p>A retail cartridge is read at the slowest speed the console offers, and the 68000 fetches every instruction from
+it. Setting the cartridge header to the MiSTer's faster timing alone gave 26 fps, which showed how much those fetches
+cost. The portable fix: at power-on a small loader copies the 120 KB of code into RAM and starts the game there.
+Pictures, music and samples stay in the cartridge.</p>
+<ul>
+<li>The code is linked twice, once for the cartridge address and once for RAM. Every value that differs between the
+two is a reference to code; those 1,478 references are pointed at the RAM copy.</li>
+<li>The copy sits at <code>$C0000</code>. Filling all RAM with a marker before start-up and playing the attract mode
+and level 59 showed <code>$85000-$FFFFF</code> is never touched; nothing in the source points there either.</li>
+<li>A write watch on the copy saw no writes in attract mode and 40 seconds of play.</li>
+</ul>
+
+<h3>Change 3: the spike tink</h3>
+<p>Counting every sound effect the game started showed the tink as the main source of the chatter: up to 19 a second
+at different pitches. Limiting it to 5 a second already sounded much cleaner in play testing; turning it off entirely
+removed the sound most associated with the slowdown. The keypad switch gives both choices.</p>
+
+<h3>Tried, and left out</h3>
+<table><tr><th>Experiment</th><th class="n">Result</th><th>Why</th></tr>
+<tr><td>Acknowledge the interrupt at its start, not its end</td><td class="n">22.5 to 21.0</td>
+<td>During the interrupt the 68000 outranks the GPU on the bus. That helps here, because the 68000 is the limit.</td></tr>
+<tr><td>Poll the GPU less often while waiting</td><td class="n">slower</td>
+<td>The GPU jobs are short; noticing their end later cost more than the bus time saved.</td></tr>
+<tr><td>Let the 68000 work while the GPU draws</td><td class="n">not built</td>
+<td>While the GPU and blitter draw, they outrank the 68000, which can then barely fetch an instruction.</td></tr>
+</table>
+
+<h2>How it is built</h2>
+<p>The source is the cleaned-up original from <code>github.com/mwenge/tempest2k</code>. Two rules kept the game intact:</p>
+<ul>
+<li><b>Nothing moves.</b> Pictures, music and samples sit at fixed cartridge addresses right after the code, so the
+code can never change size. Every change is a hook exactly as long as the instructions it replaces, jumping to new
+code placed in the empty space at the very end of the cartridge.</li>
+<li><b>Every change is a switch.</b> Built without switches, the result is byte for byte the retail cartridge; this
+is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce it.</li>
+</ul>
+<table><tr><th>Switch</th><th>What it does</th><th>In t2k-plus</th></tr>
+<tr><td><code>RAMCODE=1</code></td><td>68000 code (and the GPU programs) run from a RAM copy</td><td>yes</td></tr>
+<tr><td><code>METER=1</code></td><td>Level number in play and on the level select screen</td><td>yes</td></tr>
+<tr><td><code>NOTINT=1</code></td><td>Leaves out the speed tint of <code>METER</code></td><td>yes</td></tr>
+<tr><td><code>TINKKEY=1</code></td><td>Keypad # turns the spike tink off and on; with <code>METER</code>, keypad * the level number</td><td>yes</td></tr>
+<tr><td><code>SFXLIM=N</code></td><td>Spike tink at most once per N fields (65535: never)</td><td>no</td></tr>
+<tr><td><code>OVLCACHE=1</code></td><td>GPU programs reloaded from RAM copies (superseded by <code>RAMCODE</code>)</td><td>no</td></tr>
+<tr><td><code>ROM5=1</code></td><td>Faster cartridge timing in the header; MiSTer only</td><td>no</td></tr>
+<tr><td><code>TESTROM=1</code>, <code>T2KMAX=n</code></td><td>Test aids: infinite lives; level select up to level n+1</td><td>test ROMs</td></tr>
+<tr><td><code>POWERUP=1</code></td><td>Test aid: the Particle Laser on every shot</td><td>no</td></tr>
+<tr><td><code>EARLYACK</code>, <code>GPWAIT</code></td><td>The two experiments above, measured slower</td><td>no</td></tr>
+</table>
+
+<h2>Testing guide</h2>
+<table><tr><th>ROM (test set 9c)</th><th>For</th></tr>
+<tr><td><code>t2k-plus.j64</code></td><td>Normal play: real lives, levels unlock as in the original</td></tr>
+<tr><td><code>t2k-plus-test.j64</code></td><td>Infinite lives, level select from 99 down</td></tr>
+<tr><td><code>t2k-plus-tint-test.j64</code></td><td>The same with the speed tint, for judging speed by eye</td></tr>
+</table>
+<div style="break-inside: avoid"><h3>Reading the speed tint</h3>
+<p>The tint test ROM colors the black background by how long the last picture took. Colors are judged on dark areas;
+the tint also shows through the see-through webs, so judge looks on the ROMs without it.</p>
+<div class="four">
+<figure>{img('10-meter-green-60fps-zoom.png', 'green')}<figcaption><b>Green</b>: 60 fps</figcaption></figure>
+<figure>{img('11-meter-yellow-30fps-early-play.png', 'yellow')}<figcaption><b>Yellow</b>: 30 fps</figcaption></figure>
+<figure>{img('12-meter-orange-20fps-particle-laser.png', 'orange')}<figcaption><b>Orange</b>: 20 fps</figcaption></figure>
+<figure>{img('13-meter-red-15fps-busy.png', 'red')}<figcaption><b>Red</b>: 15 fps or less</figcaption></figure>
+</div></div>
+<h3>What to check</h3>
+<ul>
+<li>Level select: the LEVEL number matches the level you start on.</li>
+<li>Keypad #: the message appears and the tink really goes away and comes back.</li>
+<li>Keypad *: the level number goes away and comes back; * and # together still reset to the title.</li>
+<li>Paused: # and * show their message under "PAUSED", readable on your TV.</li>
+<li>The level number is fully visible at the right edge on your screen.</li>
+<li>Busy play: mostly yellow with the tint; orange and red rare.</li>
+<li>The A+1+4+7 cheat: "Excellent!", then Option skips a level and 6 turns on warp (checked in the emulator).</li>
+<li>The other game modes (Traditional, Plus, Duel) and a long attract mode: these are not yet checked against the
+RAM used by the code copy.</li>
+</ul>
+<div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block and start on the GameDrive, the MiSTer and
+BigPEmu. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
+on cartridge speed, so it should help on a real Jaguar with the GameDrive as much as on the MiSTer; that test is
+next.</div>
+
+<h2>How the comparison videos were made</h2>
+<p>All footage comes from Budfolk's <code>jagrun</code> (the command-line jagemu) in exact timing mode, which was
+checked against the MiSTer's dual-RAM Jaguar core. The emulator is deterministic: no clock and no outside input, so
+the same ROM with the same buttons at the same fields gives exactly the same game, every pixel and audio sample.</p>
+<ul>
+<li><b>The player.</b> A small Python bot (<code>tools/bot.py</code>) drives <code>jagrun --agent</code>. Every four
+fields it reads the game's memory: the claw's lane, and the lane, depth and type of every active object (the 64-byte
+object records the source documents). It moves toward the enemy nearest the rim, always fires, steps out of the lane
+of an enemy shot or fuseball about to arrive, and uses the Superzapper when an enemy reaches the rim in another lane.
+It writes down every button change with its field number.</li>
+<li><b>The recording.</b> That button schedule is replayed with <code>jagrun --frames N --pad SCHEDULE --wav FILE
+--shot-every 1</code>: a screenshot of every field (60 a second) and Jerry's sound output. The replay was checked
+against the live run: level 21 ends on the same field in both.</li>
+<li><b>The frame-rate readout.</b> Counted from the pictures themselves: how many of the last 60 fields showed a
+picture different from the field before. Nothing the game reports is used.</li>
+<li><b>Why the two games differ.</b> T2K's "random" numbers come from a fixed 256-byte table, stepped once per call.
+The faster version draws more pictures, uses the table at a different rate, and after a few seconds of play its
+enemies make different choices. Level 21 starts both sides on the same field with the same bot; for level 22 the
+optimized side, which had not cleared 21, used the game's cheat to get there.</li>
+<li><b>Assembly.</b> Python with PIL lays out the frames side by side; ffmpeg encodes them with two audio tracks,
+optimized first and original second. The narrated demo uses a voice clone made with Chatterbox, checked line by line
+with a speech recognizer.</li>
+</ul>
+<p>Emulated footage is exact but is not a camera on a real screen; a capture from a MiSTer or a real Jaguar is the
+best confirmation.</p>
+
+<h2>Credits</h2>
+<p>Tempest 2000 by Jeff Minter (Llamasoft), published by Atari in 1994; Tempest by Dave Theurer, Atari 1981.
+Cleaned-up source and build by mwenge (<code>github.com/mwenge/tempest2k</code>). Bus, cartridge and blitter
+measurements, the jagemu emulator and the jagasm/jaglink/jagcart/jagrun tools from Budfolk's Atari Jaguar Almanac
+(<code>atari-jaguar.com</code>), used under CC BY 4.0. Hardware testing on a MiSTer FPGA (dual-RAM Jaguar core).</p>
+</body></html>
+'''
+out = os.path.join(D, 't2k-optimized.html')
+open(out, 'w').write(html)
+pdf = os.path.join(D, 'Tempest-2000-Optimized.pdf')
+subprocess.run(['google-chrome', '--headless', '--disable-gpu', '--no-pdf-header-footer',
+                f'--print-to-pdf={pdf}', 'file://' + out], check=True,
+               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+print(pdf)

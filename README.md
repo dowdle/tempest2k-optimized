@@ -1,4 +1,7 @@
 # Tempest 2000 (1994) by Jeff Minter
+
+> **This copy adds an optimized build:** the busiest screens run up to half again as fast, plus a level number and keypad switches. See [`optimized/README.md`](optimized/README.md). The original source and history are mwenge's, from [github.com/mwenge/tempest2k](https://github.com/mwenge/tempest2k).
+
 <img src="https://user-images.githubusercontent.com/58846/121210319-7da9b400-c873-11eb-87c0-7a8e6f4b425b.png" height=300><img src="https://user-images.githubusercontent.com/58846/121211760-a8e0d300-c874-11eb-9fec-fe6a47e9be1d.gif" height=300>
 
 This is the source code for Tempest 2000 by Jeff Minter originally published in 1994 for the ill-fated Atari Jaguar.

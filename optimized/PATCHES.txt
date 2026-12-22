@@ -1,0 +1,61 @@
+Tempest 2000, optimized: patches for the original cartridge ROM
+=================================================================
+
+These patches turn your own dump of the 1994 cartridge into the optimized version.
+No game data is included; you need the original ROM.
+
+Original ROM (before) this applies to (Jaguar .j64, 2,097,152 bytes, often named "Tempest 2000 (World).j64"):
+  CRC32  6b2b95ad
+  MD5    602bc9953d3737b1ba52b2a0d9932f7c
+  SHA-1  3828d2f953224d06b5fe7ab3644d6a75fdfe79e3
+
+Patches (use the .bps; the .ips is for patchers without BPS support):
+  t2k-plus.bps / .ips            normal game rules                          -> CRC32 3410b4cf
+  t2k-plus-test.bps / .ips       test: infinite lives, level select from 99 -> CRC32 d5523673
+  t2k-plus-tint-test.bps / .ips  as test, background tinted by frame rate   -> CRC32 1a1cb30b
+
+Patched ROMs (after), all 2,097,152 bytes:
+  t2k-plus.j64
+    CRC32  3410b4cf
+    MD5    7e2c2c07a903f448ebc1418b77319fe4
+    SHA-1  e191c55f3634562aa7273ad8427c6523459253ed
+  t2k-plus-test.j64
+    CRC32  d5523673
+    MD5    bbf2db2bc7995a72723e4b2160c82563
+    SHA-1  83dd6cc0d10f4393ea318ea94905af65c526c53a
+  t2k-plus-tint-test.j64
+    CRC32  1a1cb30b
+    MD5    1f84e2f570ee62b4e84aaf33d93c7e4b
+    SHA-1  7d8e0af939136da05565dfeb6ec1ffb816c0e909
+
+How to apply
+  - Any computer, in a web browser: ROM Patcher JS
+      https://www.marcrobledo.com/RomPatcher.js/
+    Choose the ROM, choose the patch, "Apply patch". Nothing is uploaded; it runs in the page.
+  - Windows/Linux: Floating IPS (Flips)
+      https://github.com/Alcaro/Flips/releases
+      flips --apply t2k-plus.bps "Tempest 2000 (World).j64" t2k-plus.j64
+  - macOS: MultiPatch
+      https://github.com/Sappharad/MultiPatch/releases
+
+  Tested 2026-12-21: ROM Patcher JS 3.0 (its own code, as used by the web page) and Flips v198
+  (Linux release) both produce exactly the checksums above from both the .bps and the .ips
+  patches, and both refuse the .bps patch on a different ROM. MultiPatch was not tested (no Mac).
+  The BPS patch checks the ROM's CRC32 first and refuses a different dump. An IPS patcher
+  does not check: make sure the CRC32 above matches, or the result will not run.
+
+What it changes
+  - The busiest screens run up to half again as fast (level 59: 19.5 -> 29.5 frames per second).
+  - Level number at the top right in play, and on the level select screen.
+  - Keypad #: spike "tink" sound off/on.  Keypad *: level number off/on.
+  Everything else (graphics, music, rules) is the original game.
+
+Tested on the MiSTer Jaguar core (dual-RAM) and BigPEmu; real Jaguar with GameDrive to follow.
+
+Tempest 2000 (c) 1994 Atari Corp., by Jeff Minter (Llamasoft). Built from the source published at
+github.com/mwenge/tempest2k, using measurements and tools from Budfolk's Atari Jaguar Almanac
+(atari-jaguar.com, CC BY 4.0).
+
+The original cheat still works, tested on both versions: on the "Select Game Type to Play"
+screen hold A + 1 + 4 + 7 until the game says "Excellent!". During play, Option then skips to
+the next level ("Outta here!") and keypad 6 turns on warp ("Warp enabled").

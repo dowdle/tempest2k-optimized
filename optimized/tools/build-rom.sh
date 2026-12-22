@@ -1,0 +1,62 @@
+#!/bin/bash
+# Build a Tempest 2000 cartridge image from src-t2k with rmac/rln.
+# usage: build-rom.sh NAME [-dSYM=VAL ...]   -> roms/NAME.j64
+# With no -d options the result must equal the retail ROM (checked).
+set -e
+S=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)   # this repository
+T=${T2K_WORK:-$(dirname "$S")}                        # work folder: rmac, rln, jt-linux, the retail ROM, output
+JT=${JAGTOOLS:-$T/jt-linux/jaguar-tools/bin}          # Budfolk's jaguar-tools
+NAME=$1; shift; DEFS="$*"
+B=$T/build/$NAME
+rm -rf $B; mkdir -p $B/src/bin $T/roms
+cp -r $S/src/. $B/src/; rm -f $B/src/bin/*
+cd $B
+AS=${RMAC:-$T/rmac/rmac}; LN=${RLN:-$T/rln/rln}
+for g in donky camel antelope goat llama horse ox stoat xcamel; do
+  $AS -fr -mtom -isrc $DEFS src/gpu/$g.gas -o src/bin/$g.o
+done
+$AS -fb -isrc $DEFS src/yak.s -o src/bin/yak.cof
+$AS -fb -isrc $DEFS src/yakgpu.s -o src/bin/yakgpu.cof
+$AS -fb -isrc $DEFS src/vidinit.s -o src/bin/vidinit.cof
+EXTRA=""
+case "$DEFS" in *METER=1*|*SFXLIM=*|*POWERUP=1*|*OVLCACHE=1*|*EARLYACK=1*|*RAMCODE=1*|*TINKKEY=1*|*GPWAIT=1*)
+  # extras.s is linked last, in place of the same number of bytes of the end fill
+  $AS -fb -isrc $DEFS src/extras.s -o src/bin/extras.cof
+  M=$(python3 -I -c "import struct,sys; print(struct.unpack('>I', open(sys.argv[1],'rb').read()[4:8])[0])" src/bin/extras.cof)
+  P=src/incbin/paddingaftersamples.bin
+  python3 -I -c "
+import sys
+p,m=sys.argv[1],int(sys.argv[2]); d=open(p,'rb').read(); cut=d[len(d)-m:]
+assert m<=4900 and all(b in (0,255) for b in cut), 'end fill too small or not fill'
+open(p,'wb').write(d[:len(d)-m])" $P $M
+  echo "  extras.s: $M bytes, end fill shortened by the same"
+  EXTRA=src/bin/extras.cof;;
+esac
+$AS -fb -Isrc src/images_sounds.s -o src/bin/images_sounds.o
+$LN -z -e -a 802000 4000 efa8 src/bin/yak.cof src/bin/vidinit.cof src/bin/yakgpu.cof src/bin/images_sounds.o $EXTRA -o t2000.abs >/dev/null
+python3 -I $S/optimized/tools/filefix.py t2000.abs >/dev/null
+ENTRY=802000
+case "$DEFS" in *RAMCODE=1*)
+  # link again with the text at RAM, rebase the code region's references, start at ramboot
+  mkdir -p ram && $LN -z -e -a C0000 4000 efa8 src/bin/yak.cof src/bin/vidinit.cof src/bin/yakgpu.cof src/bin/images_sounds.o $EXTRA -o ram/t2000.abs >/dev/null
+  (cd ram && python3 -I $S/optimized/tools/filefix.py t2000.abs >/dev/null)
+  mv T2000.TX T2000-rom.TX
+  python3 -I $S/optimized/tools/rebase.py T2000-rom.TX ram/T2000.TX T2000.TX 802000 820090 C0000
+  ENTRY=$(printf '%X' $((0x802000 + $(stat -c%s T2000.TX) - M)))   # ramboot is first in extras
+  echo "  start address \$$ENTRY (ramboot)";;
+esac
+# retail header copy, for byte comparison with the retail ROM
+cat src/incbin/romheader.bin T2000.TX > $B/$NAME-retailhdr.j64
+[ $(stat -c%s $B/$NAME-retailhdr.j64) -eq 2097152 ] || { echo "ROM is not 2 MB: code size changed"; exit 1; }
+if [ -z "$DEFS" ]; then
+  cmp $B/$NAME-retailhdr.j64 "$T/Tempest 2000 (World).j64" && echo "$NAME: identical to retail"
+else
+  echo "$NAME ($DEFS): $(cmp -l $B/$NAME-retailhdr.j64 "$T/Tempest 2000 (World).j64" | wc -l) bytes differ from retail"
+fi
+# the test ROM: jagcart's signed boot block (GameDrive, MiSTer, burned carts) + the game at $802000
+$JT/jagcart --size 0x200000 --boot --entry 0x$ENTRY --put 0x802000 T2000.TX -o $T/roms/$NAME.j64 >/dev/null
+# ROM5=1: MEMCON1 header $1C1C1C1C (32 bit, 5 cycles): honored by the MiSTer core, ignored by the
+# GameDrive (always 10 cycles); may be too fast for burned cartridges. Not part of the code.
+case "$DEFS" in *ROM5=1*) printf '\x1c\x1c\x1c\x1c' | dd of=$T/roms/$NAME.j64 bs=1 seek=1024 conv=notrunc 2>/dev/null
+  echo "  cartridge timing header \$1C1C1C1C (5 cycles)";; esac
+echo "  -> roms/$NAME.j64 (signed boot block)"

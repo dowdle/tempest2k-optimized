@@ -1,0 +1,14 @@
+# build output and local toolchains (see optimized/README.md)
+/rmac
+/rln
+/t2000.abs
+/T2000.DB
+/T2000.DTA
+/T2000.TX
+/t2k.rom
+src/bin/
+*.prn
+__pycache__/
+*.j64
+*.rom
+optimized/doc/t2k-optimized.html
