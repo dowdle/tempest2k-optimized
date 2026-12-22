@@ -307,7 +307,7 @@ slunit: swap d1
         clr.b (a0)
         lea lvltxt,a0
         lea cfont,a1               ; the small font, as "up and down to select level"
-        move #10,d0                ; in the gap above the bonus line
+        move #4,d0                 ; 3 rows above the bonus line, the same gap as below it
         jmp centext
 lvlhead: dc.b "LEVEL "
         .even
