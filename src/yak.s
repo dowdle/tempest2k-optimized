@@ -476,6 +476,24 @@ TESTROM equ 0
     .else
 T2KMAX equ 15
     .endif
+;   METER=1: frame-rate border and level number (code in meter.s, linked last).
+;   The hooks below are the same size as the code they replace.
+    .if ^^defined METER
+    .else
+METER equ 0
+    .endif
+    .if METER
+        .globl cscreen
+        .globl dscreen
+        .globl frames
+        .globl cwave
+        .globl CopyBlock
+        .globl dowf
+        .globl warp_flash
+        .extern meterbg
+        .extern meterswap
+        .extern showlevel
+    .endif
 
 ; *******************************************************************
 ; Jump table for the SFX/Tunes module
@@ -14433,9 +14451,22 @@ setdb:  tst screen_ready           ; has 'mainloop' finished preparing a new scr
         beq no_new_screen          ; If no, go to new_screen.
     
         ; Swap dscreen into cscreen so that the new screen can be used in the Object List.
+    .if METER
+        jsr meterswap              ; the swap below, plus the frame-rate border (6 bytes)
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+                                   ; + 16 = the 22 bytes of the three moves
+    .else
         move.l cscreen,d1          ; Stash cscreen in d1.
         move.l dscreen,cscreen     ; Overwrite cscreen with dscreen.
         move.l d1,dscreen          ; Overwrite dscreen with stashed cscreen.
+    .endif
         clr screen_ready           ; Signal that a new screen is required before we come here again.
         clr sync                   ; Signal to mainloop it can build a new screen.
     
@@ -14460,7 +14491,12 @@ stdb:   move.l cscreen,d6          ; Get address of current displayed screen
                             ; our new screen pointer.
     
         ; Do the warp flash effect.
-no_db:  jsr dowf                   ; Call the warp flash effect.
+no_db:
+    .if METER
+        jsr meterbg                ; warp flash, or the meter tint (same size)
+    .else
+        jsr dowf                   ; Call the warp flash effect.
+    .endif
     
         ; Now do some magic for NTSC displays. If this is an NTSC display we want to skip playing
         ; sounds every 5th and 6th interrupt for some reason.
@@ -18331,8 +18367,13 @@ sscore2:
 ; Update the displayed lives left
 ; *******************************************************************
 setlives:
+    .if METER
+        jsr showlevel              ; level number, then the two moves below
+        nop
+    .else
         move #148,d0
         move #111,d1
+    .endif
         move #26,d2
         move #17,d3
         move #30,d5
