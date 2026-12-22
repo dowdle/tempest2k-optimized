@@ -3,6 +3,7 @@
 
 usage: webs2026.py OUT.png [--originals]     (reads ../../src/yak.s for the original webs)
        webs2026.py OUT.png --levels          (the new shapes in level order)
+       webs2026.py OUT.png --second          (candidates for the second set)
        webs2026.py --asm                     (writes ../../src/webs2026*.s, for the switch NEWWEBS)
 A shape is a list of whole-number points (x to the right, y down, as in yak.s web1..web37);
 each step between two points is one lane. The game's limit seen in the originals: 18 lanes.
@@ -113,6 +114,52 @@ SHAPES = [
 ]
 
 
+# candidates for the second set of 32; numbered on from the first picture's 40
+SHAPES2 = [
+ ('Shield', sym('3 3 6 6 7 c c', 1, C), C),
+ ('Arrow', ring('3 3 12 b b c c 12 9 9 12 12'), C),
+ ('Apple', sym('1 3 b 6 6 7 8 10', 0, C), C),
+ ('Bowler hat', sym('4 6 6 3 7 9 9', 1, C), C),
+ ('Bottle', sym('6 6 5 5 6 6 6 9', 1, C), C),
+ ('Light bulb', sym('b 5 6 7 c 6 6', 1, C), C),
+ ('Star', sym('5 3 3 c 5 5 10 10', 0, C), C),
+ ('X', sym('a b c b c d', 0, C), C),
+ ('Bow tie', sym('a 2 6 6 6 6 10 d', 0, C), C),
+ ('Tooth', sym('2 4 6 6 7 7 11 11', 0, C), C),
+ ('Fir tree', sym('5 b 9 b 4 9 9 6', 0, C), C),
+ ('Chevron', ring('b b a a 3 c c c d d d 3'), C),
+ ('Airplane', sym('6 b b 10 10 6 b 9', 1, C), C),
+ ('Spade', sym('b b 5 c 10 6 4 9', 0, C), C),
+ ('Pickaxe', sym('4 4 5 10 9 7 6 6', 1, C), C),
+ ('Bucket', sym('3 3 7 7 7 7', 1, C), C),
+ ('Skull', sym('3 b 6 c 6 9', 1, C), C),
+ ('Invader', sym('1 4 6 b 7 10 7 10', 1, C), C),
+ ('Flag', ring('2 4 2 4 6 6 6 10 8 10 8 12 12 12'), C),
+ ('T', sym('3 3 6 9 9 6 6 6', 1, C), C),
+ ('Boot', ring('3 3 6 6 b 6 9 9 9 12 12 12 12'), C),
+ ('Ghost', sym('b 5 6 6 6 10 8', 1, C), C),
+ ('Umbrella', sym('4 b 5 10 8 6 6', 0, C), C),
+ ('Lozenge', sym('4 4 4 8 8 8', 0, C), C),
+ ('Ice cream', sym('3 b 6 9 7 7 7', 1, C), C),
+ ('Magnet', sym('a 12 3 6 6 c 9', 1, C), C),
+ ('Anvil', sym('3 3 c c 6 b 9', 1, C), C),
+ ('Ziggurat', sym('6 3 6 3 6 9 9', 1, C), C),
+ # open
+ ('Three', line('2 4 5 c 4 5 7 8 10'), O),
+ ('Battlements', line('3 12 3 6 3 12 3 6 3 12 3 6 3'), O),
+ ('Volcano', sym('1 3 5 5 4 4', 1, O), O),
+ ('Chalice', sym('2 1 12 12 1 3', 1, O), O),
+ ('Vase', sym('2 a 12 11 d 2', 1, O), O),
+ ('Spike', sym('5 5 5 5 3 3 3 3', 0, O), O),
+ ('Heartbeat', line('3 3 1 1 5 5 5 5 1 1 3 3'), O),
+ ('Cane', line('12 a 3 b 6 6 6 6 6'), O),
+ ('Sigma', line('9 9 9 b b c c 3 3 3'), O),
+ ('Hooks', line('12 1 3 5 6 6 6 5 3 1 12'), O),
+ ('Canyon', line('3 3 5 5 5 3 1 1 1 3 3'), O),
+ ('Hill', sym('4 5 5 4 3 3', 1, O), O),
+]
+
+
 def segs(p, closed):
     return list(zip(p, p[1:] + p[:1] if closed else p[1:]))
 
@@ -147,8 +194,8 @@ def apart(a, b):
     return 100 * m
 
 
-def check(shapes):
-    org = [(n, dense(p, c)) for n, p, c in originals()]; seen = []
+def check(shapes, also=()):
+    org = [(n, dense(p, c)) for n, p, c in originals() + list(also)]; seen = []
     for k, (n, p, c) in enumerate(shapes, 1):
         L = [math.dist(a, b) for a, b in segs(p, c)]; d = dense(p, c); bad = []
         near = min((apart(d, e), m) for m, e in org + seen); seen.append((n, d))
@@ -274,6 +321,9 @@ if __name__ == '__main__':
     elif '--levels' in sys.argv:
         w = {n: (p, c) for n, p, c in SHAPES}
         draw([(n, *w[n]) for n in LEVELS], sys.argv[1], ('Tempest 2026: the new levels', 'In level order; from 33 on they repeat.'))
+    elif '--second' in sys.argv:
+        check(SHAPES2, [s for s in SHAPES if s[0] not in DROPPED])
+        draw(SHAPES2, sys.argv[1], ('Tempest 2026: 40 candidates for the second set of levels', 'Numbers for picking (41 to 80, so they cannot be mixed up with the first picture). Drawn from the exact points the game would use; the colors are only for this picture.'), label=lambda k: str(k + 40))
     else:
         check(SHAPES)
         draw(SHAPES, sys.argv[1], ('Tempest 2026: 40 candidate level shapes', 'Numbers for picking. Drawn from the exact points the game would use; the colors are only for this picture.'))
