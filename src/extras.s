@@ -18,6 +18,10 @@ METER equ 0
     .else
 SFXLIM equ 0
     .endif
+    .if ^^defined POWERUP
+    .else
+POWERUP equ 0
+    .endif
 
     .if METER
         .extern cscreen
@@ -42,6 +46,11 @@ pic2    equ $820000+$1f400
         .extern sfx_vol
         .extern sfx_pitch
         .globl  tinkfox
+    .endif
+    .if POWERUP
+        .extern laser_type
+        .extern hilaser
+        .globl  forcelaser
     .endif
 
 .text
@@ -131,6 +140,21 @@ tinkskip:
         clr sfx_pri                ; what fox does after playing
         clr sfx_vol
         clr.l sfx_pitch
+        rts
+    .endif
+    .if POWERUP
+; *******************************************************************
+; POWERUP=1 (test aid): every shot has the particle laser. Replaces the
+; 'tst laser_type' in the firing code; grants the power-up if it is missing
+; (start of level, after a death), then leaves the flags of that test.
+; *******************************************************************
+forcelaser:
+        movem.l d0/a0,-(a7)        ; hilaser uses d0 and a0; the caller needs a0
+        tst laser_type
+        bne flhave
+        jsr hilaser
+flhave: movem.l (a7)+,d0/a0
+        tst laser_type             ; the test the jsr replaced
         rts
     .endif
         .phrase                    ; whole 8-byte phrases, as the linker counts them

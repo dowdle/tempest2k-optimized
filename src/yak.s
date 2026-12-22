@@ -486,6 +486,16 @@ METER equ 0
     .else
 SFXLIM equ 0
     .endif
+;   POWERUP=1 (test aid): the particle laser on every shot (forcelaser in extras.s).
+    .if ^^defined POWERUP
+    .else
+POWERUP equ 0
+    .endif
+    .if POWERUP
+        .globl laser_type
+        .globl hilaser
+        .extern forcelaser
+    .endif
     .if SFXLIM
         .globl fox
         .globl sfx_pri
@@ -9992,7 +10002,11 @@ konk:   move.l #$10000,d2          ; Set the Velocity.
         move.l d0,36(a0)           ; Set the X/Y position in the 'pic' sprite sheet.
         move.l d1,46(a0)           ; Set the width/height in the 'pic' sprite sheet.
         move.l d2,20(a0)           ; Set the velocity.
+    .if POWERUP
+        jsr forcelaser             ; test aid: grant the laser, then the same test (same size)
+    .else
         tst laser_type             ; Is it a normal bullet or a laser?
+    .endif
         bne oaafire2               ; If laser, skip to oaafire2.
     
         ; It's a normal bullet, so add it.
