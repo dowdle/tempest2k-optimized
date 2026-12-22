@@ -472,6 +472,16 @@
     .else
 TESTROM equ 0
     .endif
+;   EVENSEL=1: the level select screen offers every level, not only the odd ones.
+;   PLAYTIME=1: time played on the pause and game over screens (needs METER and TINKKEY).
+    .if ^^defined EVENSEL
+    .else
+EVENSEL equ 0
+    .endif
+    .if ^^defined PLAYTIME
+    .else
+PLAYTIME equ 0
+    .endif
     .if ^^defined T2KMAX
     .else
 T2KMAX equ 15
@@ -522,6 +532,18 @@ TINKKEY equ 0
 TINKHOOK equ 1
     .else
 TINKHOOK equ TINKKEY
+    .endif
+    .if PLAYTIME
+        .globl bolev3
+        .globl pongz
+        .globl dohiscores
+        .globl pausprite
+        .globl auto
+        .globl h2h
+        .globl gpu_screen
+        .extern newgame
+        .extern overtime
+        .extern overclr
     .endif
     .if TINKHOOK
         .globl fox
@@ -1185,7 +1207,11 @@ dntrstl:
         move #2,warpy              ; Set number of power-ups needed before warp
         clr bolev1                 ; Clear bonus level 1
         clr bolev2                 ; Clear bonus level 2
+    .if PLAYTIME
+        jsr newgame                ; the same, and the time played starts at 0 (same size)
+    .else
         clr bolev3                 ; Clear bonus level 3
+    .endif
     
 ; *******************************************************************
 ; dloop
@@ -1670,8 +1696,13 @@ getlvl:
         move #1,screen_ready       ; Signal to 'Frame' that we have a screen ready for display.
     
         move t2k_max,d0            ; Put the maximum selectable level in d0
+    .if EVENSEL
+        and #$ffff,d0              ; every level up to the highest one reached,
+        add #0,d0                  ; not rounded to an odd one (same size)
+    .else
         and #$fe,d0                ; Keep it between 0 and 254.
         add #1,d0                  ; Add 1
+    .endif
         move d0,topsel             ; Store it as topsel
         cmp #15,d0                 ; Is it less than 15?
         bgt keepset                ; If so, keep it.
@@ -1747,7 +1778,11 @@ nbmsg:  lea cfont,a1               ; Load the small regular font to a1.
         move.l #$60000,vp_sfs      ; fast starfield
     
         tst cwave                  ; Is the current selected wave 0?
+    .if EVENSEL
+        bra alrzero                ; start on that level itself (same size)
+    .else
         beq alrzero                ; If yes, skip to alrzero.
+    .endif
         sub #1,cwave               ; If not, subtract 1 from it.
         bclr.b #0,cwave+1          ; Clear it
         move cwave,cweb            ; Store it as the web level too.
@@ -1967,8 +2002,13 @@ oro2:   sub #1,30(a0)
     
 zforward:
         move cwave,d0
+    .if EVENSEL
+        move #1,d1                 ; one level at a time in every game
+        tst h2h                    ; (same size)
+    .else
         move #2,d1
         sub h2h,d1
+    .endif
         sub d1,d0
         bpl zff
         rts
@@ -1979,8 +2019,13 @@ zff:    move.l #zprev,routine
     
 zbackward:
         move cwave,d0
+    .if EVENSEL
+        move #1,d1                 ; one level at a time in every game
+        tst h2h                    ; (same size)
+    .else
         move #2,d1
         sub h2h,d1
+    .endif
         add d1,d0
         cmp topsel,d0
         ble gzn
@@ -2003,8 +2048,13 @@ zprev:  lea _web,a0
         add #1,24(a0)
         cmp #50,24(a0)
         blt rrrts
+    .if EVENSEL
+        move #1,d0                 ; one level at a time in every game
+        tst h2h                    ; (same size)
+    .else
         move #2,d0
         sub h2h,d0
+    .endif
         sub d0,cwave
         sub d0,cweb
         bpl zprev_1
@@ -2037,8 +2087,13 @@ znext:
         blt rrrts                  ; If not, return.
     
         ; Otherwise, move the next web.
+    .if EVENSEL
+        move #1,d0                 ; one level at a time in every game
+        tst h2h                    ; (same size)
+    .else
         move #2,d0
         sub h2h,d0
+    .endif
         add d0,cwave
         add d0,cweb
         bsr sweb
@@ -2895,12 +2950,20 @@ yty:    move (a0),d1               ; Store it in d1.
 ddthat: move d0,2(a0)              ; save where we got to this game
 ddthis: move.l #gofeed,demo_routine
         move #0,pongx
+    .if PLAYTIME
+        jsr overtime               ; the same, and the time played on screen3 (same size)
+    .else
         clr.l pongz
+    .endif
         move #10,timer             ; Set the game over timer.
         bsr gogame
         cmp #1,z                   ; Has the player done a hard reset?
         beq rrrts
+    .if PLAYTIME
+        jsr overclr                ; clears the time, then dohiscores (same size)
+    .else
         jsr dohiscores
+    .endif
         jmp eepromsave
     
 ; *******************************************************************

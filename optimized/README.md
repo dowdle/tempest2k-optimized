@@ -47,6 +47,8 @@ Two rules kept the game intact:
 | `METER=1` | level number in play and on the level select screen (and the speed tint) | yes |
 | `NOTINT=1` | leaves out the speed tint of `METER` | yes |
 | `TINKKEY=1` | keypad `#` spike tink off/on; with `METER`, keypad `*` level number off/on | yes |
+| `EVENSEL=1` | the level select screen offers even levels too (12 bytes changed, none added) | next one |
+| `PLAYTIME=1` | time played, without pauses, on the pause and Game Over screens; needs `METER` and `TINKKEY` | next one |
 | `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
 | `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |
 | `POWERUP=1` | test aid: the Particle Laser on every shot | no |

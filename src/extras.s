@@ -54,6 +54,36 @@ EARLYACK equ 0
 RAMCODE equ 0
     .endif
 
+    .if ^^defined PLAYTIME
+    .else
+PLAYTIME equ 0                     ; PLAYTIME=1: time played, on the pause and game over screens
+    .endif
+    .if PLAYTIME
+    .if METER=0
+    .error "PLAYTIME needs METER=1"
+    .endif
+    .if TINKKEY=0
+    .error "PLAYTIME needs TINKKEY=1"
+    .endif
+        .extern bolev3
+        .extern pongz
+        .extern dohiscores
+        .extern pausprite
+        .extern auto
+        .extern h2h
+        .extern gpu_screen
+        .extern pal
+        .globl  newgame
+        .globl  overtime
+        .globl  overclr
+; Fields per minute, measured in jagrun: NTSC 60.054 Hz, PAL 50.080 Hz
+FPMNTSC equ 3603
+FPMPAL  equ 3005
+PTIMEY  equ 184                    ; y on the pause screen: below the volume display
+OTIMEY  equ 35                     ; y on the game over screen: screen3 shows 48 rows, and the
+LIVESY  equ 30                     ; lives' row (30-47) is free by then
+    .endif
+
     .if METER
         .extern cscreen
         .extern dscreen
@@ -166,6 +196,12 @@ mfok:   lsl #2,d0
         rts
 
 meterbg:
+    .if PLAYTIME
+        tst pawsed                 ; once per field: count it, unless paused
+        bne mbgnoc
+        addq.l #1,playtime
+mbgnoc:
+    .endif
     .if NOTINT
         jmp dowf                   ; the original background (no tint)
     .endif
@@ -334,6 +370,15 @@ lvpon:    dc.b "LEVEL NUMBER ON",0
 ; font below "PAUSED"; then the test it replaced.
 ; *******************************************************************
 pausetink:
+    .if PLAYTIME
+        tst pausprite              ; "PAUSED" hidden for a clear view: hide the time too
+        beq ptnot
+        bsr timetext
+        lea cfont,a1
+        move #PTIMEY,d0
+        jsr centext
+ptnot:
+    .endif
         tst tinkshow
         beq ptdone
         sub #1,tinkshow
@@ -386,6 +431,114 @@ slunit: swap d1
         move #4,d0                 ; 3 rows above the bonus line, the same gap as below it
         jmp centext
 lvlhead: dc.b "LEVEL "
+        .even
+    .endif
+    .if PLAYTIME
+; *******************************************************************
+; PLAYTIME=1: 'playtime' counts the fields of this game, in meterbg.
+; newgame replaces 'clr bolev3', the last of the new-game settings (not
+; reached again when a life is lost).
+; *******************************************************************
+newgame:
+        clr bolev3                 ; the clr the jsr replaced
+        clr.l playtime
+        rts
+; *******************************************************************
+; overtime: replaces 'clr.l pongz' in 'gameover': the final time, once, on
+; screen3 (the score's layer), which the feedback effect does not touch.
+; overclr: replaces 'jsr dohiscores' there: clears it for the next screens.
+; *******************************************************************
+overtime:
+        clr.l pongz                ; the clr the jsr replaced
+        tst auto                   ; not after the demo
+        bne otdone
+        tst h2h
+        bne otdone
+        movem.l d0-d7/a0-a6,-(a7)
+        move.l gpu_screen,-(a7)
+        move.l #screen3,gpu_screen
+        bsr otclear                ; the row of the lives
+        bsr timetext
+        lea cfont,a1
+        move #OTIMEY,d0
+        jsr centext
+        move.l (a7)+,gpu_screen
+        movem.l (a7)+,d0-d7/a0-a6
+otdone: rts
+
+overclr:
+        movem.l d0-d7/a0-a2,-(a7)
+        bsr otclear
+        movem.l (a7)+,d0-d7/a0-a2
+        jmp dohiscores             ; returns for us
+
+otclear:
+        moveq #0,d0
+        move #LIVESY,d1
+        move #384,d2
+        move #18,d3
+        moveq #0,d4
+        lea screen3,a0
+        jmp BlitBlock
+; *******************************************************************
+; timetext: "TIME PLAYED h:mm:ss" from 'playtime'; returns a0 = the text
+; *******************************************************************
+timetext:
+        lea timebuf,a0
+        lea timehead,a1
+tthead: move.b (a1)+,(a0)+
+        bne tthead
+        subq.l #1,a0
+        move #FPMNTSC,d0
+        moveq #60,d2
+        tst pal
+        beq ttrate
+        move #FPMPAL,d0
+        moveq #50,d2
+ttrate: move.l playtime,d1
+        divu d0,d1                 ; low word minutes, high word fields of this minute
+        move.l d1,d3
+        clr d3
+        swap d3
+        divu d2,d3                 ; seconds
+        cmp #59,d3                 ; the last 3 to 5 fields of a minute
+        bls ttsec
+        moveq #59,d3
+ttsec:  and.l #$ffff,d1
+        divu #60,d1                ; low word hours, high word minutes
+        moveq #0,d4
+        move d1,d4
+        moveq #0,d5
+tthour: divu #10,d4                ; the digits of the hours, last one first
+        swap d4
+        move d4,-(a7)
+        clr d4
+        swap d4
+        addq #1,d5
+        tst d4
+        bne tthour
+tthout: move (a7)+,d4
+        add.b #'0',d4
+        move.b d4,(a0)+
+        subq #1,d5
+        bne tthout
+        swap d1
+        bsr tttwo
+        move d3,d1
+        bsr tttwo
+        clr.b (a0)
+        lea timebuf,a0
+        rts
+tttwo:  move.b #':',(a0)+          ; ":nn" from d1
+        and.l #$ffff,d1
+        divu #10,d1
+        add.b #'0',d1
+        move.b d1,(a0)+
+        swap d1
+        add.b #'0',d1
+        move.b d1,(a0)+
+        rts
+timehead: dc.b "TIME PLAYED ",0
         .even
     .endif
     .if GPWAIT
@@ -517,6 +670,10 @@ lasttink: ds.w 1
 tinkflag: ds.w 1
 tinkshow: ds.w 1                   ; frames left to show the state on the pause screen
 pausemsg: ds.l 1                   ; and which message
+    .endif
+    .if PLAYTIME
+playtime: ds.l 1                   ; fields played in this game, without pauses
+timebuf: ds.b 28
     .endif
     .if METER
 lvltxt: ds.b 12
