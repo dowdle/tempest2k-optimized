@@ -215,7 +215,13 @@ LEVELS = ['Heart', 'Butterfly', 'Two', 'Zero', 'Six', 'Bathtub', 'Hexagon', 'Bel
           'Slant', 'Three valleys', 'House', 'Shamrock', 'Fish', 'Omega', 'Crescent', 'Rocket',
           'Bean', 'Stairs', 'Saucer', 'Keyhole', 'Snake', 'Hourglass', 'Gull', 'Lightning',
           'Zed', 'Saw blade', 'Pyramid steps', 'Loop', 'Question', 'Square spiral', 'Gem', 'Six points']
-# the original list (slots 0 to 47), as the game copies it to RAM; the new webs are slots 48 to 79
+DROPPED2 = {'X', 'Fir tree', 'Chevron', 'Airplane', 'T', 'Three', 'Battlements', 'Cane'}
+# levels 33 to 64
+LEVELS2 = ['Shield', 'Apple', 'Light bulb', 'Bow tie', 'Skull', 'Volcano', 'Tooth', 'Ice cream',
+           'Flag', 'Ghost', 'Bucket', 'Chalice', 'Spade', 'Bowler hat', 'Vase', 'Bottle',
+           'Umbrella', 'Magnet', 'Star', 'Canyon', 'Arrow', 'Anvil', 'Invader', 'Hill',
+           'Ziggurat', 'Heartbeat', 'Pickaxe', 'Sigma', 'Boot', 'Spike', 'Hooks', 'Lozenge']
+# the original list (slots 0 to 47), as the game copies it to RAM; the new webs are slots 48 to 111
 SLOTS = [5,11,1,2,9,3,12,7,13,4,14,10,15,6,16,8, 5,11,1,2,9,3,18,19,20,4,14,10,17,6,16,22,
          24,23,27,25,21,28,29,30,32,33,34,35,36,37,26,31]
 GAPSIZE = 37322                            # images_sounds.s: leftover pieces of an old tune
@@ -227,7 +233,7 @@ def area(p):
 
 def asm(names, first=1):
     """the shapes as the game's web data: lanes, start lane, points, ring or open, lane angles, lane colors"""
-    byname = {n: (p, c) for n, p, c in SHAPES}
+    byname = {n: (p, c) for n, p, c in SHAPES + SHAPES2}
     circle = next(p for n, p, c in originals() if n == 'web5')
     out = ['; Level shapes of Tempest 2026, written by optimized/tools/webs2026.py --asm. Same format as web1 in yak.s.', '']
     for k, n in enumerate(names, first):
@@ -250,19 +256,21 @@ def asm(names, first=1):
 
 def write_asm():
     assert len(set(LEVELS)) == 32 and not DROPPED & set(LEVELS) and {n for n, _, _ in SHAPES} == DROPPED | set(LEVELS)
+    assert len(set(LEVELS2)) == 32 and not DROPPED2 & set(LEVELS2) and {n for n, _, _ in SHAPES2} == DROPPED2 | set(LEVELS2)
     src = open(SRC, encoding='latin-1').read(); a = src.index('romstart:')
     lst = [int(x) for l in src[a:].split('\n') if 'dc.l web' in l for x in re.findall(r'web(\d+)', l)][:48]
     assert lst == SLOTS, lst
-    body = asm(LEVELS); words = sum(l.split(';')[0].count(',') + 1 for l in body.split('\n') if 'dc.w' in l)
-    slots = [f'web{n}' for n in SLOTS] + [f'webn{i}' for i in range(1, 33)]; used = sorted(set(SLOTS))
-    size = words * 2 + 4 * 81; rest = GAPSIZE - size
-    out = [f'        .extern web{n}' for n in used] + ['        .globl webs26', 'webs26top:', body, '; the webs by slot: 0 Traditional and Plus, 16 Tempest 2000, 48 Tempest 2026', 'webs26:']
-    out += ['        dc.l ' + ','.join(slots[i:i+8]) for i in range(0, 80, 8)] + ['        dc.l 0',
+    body = asm(LEVELS + LEVELS2); words = sum(l.split(';')[0].count(',') + 1 for l in body.split('\n') if 'dc.w' in l)
+    slots = [f'web{n}' for n in SLOTS] + [f'webn{i}' for i in range(1, 65)]; used = sorted(set(SLOTS))
+    names = [n.lower() for n in LEVELS + LEVELS2]; size = words * 2 + 4 * 113 + 4 * 64 + sum(len(n) + 1 for n in names); size += size & 1; rest = GAPSIZE - size
+    out = [f'        .extern web{n}' for n in used] + ['        .globl webs26', '        .globl webnames', 'webs26top:', body, '; the webs by slot: 0 Traditional and Plus, 16 Tempest 2000, 48 Tempest 2026', 'webs26:']
+    out += ['        dc.l ' + ','.join(slots[i:i+8]) for i in range(0, 112, 8)] + ['        dc.l 0', 'webnames:'] + [f'        dc.l wnam{i}' for i in range(1, 65)]
+    out += [f'wnam{i}:  dc.b "{n}",0' for i, n in enumerate(names, 1)] + ['        .even',
             f'webs26end:', f'        dcb.b {GAPSIZE}-(webs26end-webs26top),$ff    ; free: nothing reads it', '']
     d = os.path.join(HERE, '../../src/')
     open(d + 'webs2026.s', 'w').write('\n'.join(out))
     open(d + 'webs2026g.s', 'w').write('; for webs2026.s, written by webs2026.py\n' + ''.join(f'        .globl web{n}\n' for n in used))
-    print(f'32 webs and the list: {size} bytes of the gap, {rest} left')
+    print(f'64 webs, their names and the list: {size} bytes of the gap, {rest} left')
 
 
 # original levels 1 to 32 (slots 16 to 47 of the list the game copies to RAM), then those only the other modes use.
@@ -319,8 +327,8 @@ if __name__ == '__main__':
              'Numbers are the levels in Tempest 2000 mode; from 33 on they repeat. The last five (*) appear only in Traditional, Plus or Duel. '
              'Names in quotes are from the comments in the original source.'), label=lambda k: str(k) if k <= 32 else '*')
     elif '--levels' in sys.argv:
-        w = {n: (p, c) for n, p, c in SHAPES}
-        draw([(n, *w[n]) for n in LEVELS], sys.argv[1], ('Tempest 2026: the new levels', 'In level order; from 33 on they repeat.'))
+        w = {n: (p, c) for n, p, c in SHAPES + SHAPES2}
+        draw([(n, *w[n]) for n in LEVELS + LEVELS2], sys.argv[1], ('Tempest 2026: the new levels', 'In level order; from 65 on they repeat.'))
     elif '--second' in sys.argv:
         check(SHAPES2, [s for s in SHAPES if s[0] not in DROPPED])
         draw(SHAPES2, sys.argv[1], ('Tempest 2026: 40 candidates for the second set of levels', 'Numbers for picking (41 to 80, so they cannot be mixed up with the first picture). Drawn from the exact points the game would use; the colors are only for this picture.'), label=lambda k: str(k + 40))

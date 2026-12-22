@@ -475,7 +475,7 @@ TESTROM equ 0
 ;   EVENSEL=1: the level select screen offers every level, not only the odd ones.
 ;   TITLE2026=1: the game calls itself Tempest 2026 (title picture and game type menu).
 ;   build-rom.sh sets it for every build with switches, unless told -dTITLE2026=0.
-;   NEWWEBS=1: a second Tempest 2000 with 32 new webs, "tempest 2026" on the game type screen (webs2026.s). Needs RAMCODE.
+;   NEWWEBS=1: a second Tempest 2000 with 64 new webs, "tempest 2026" on the game type screen (webs2026.s). Needs RAMCODE.
 ;   RINGFIX=1: every ring of the flying bonus levels can be reached (height limits of the controls).
 ;   PLAYTIME=1: time played on the pause and game over screens (needs METER and TINKKEY).
     .if ^^defined EVENSEL
@@ -509,10 +509,16 @@ NEWWEBS equ 0
         .extern optrow0
         .extern optstep
         .extern selrow
-; 80 webs instead of 48 need more room than there was: RAM the game never uses ($85000-$BFFFF)
-vertex_ram   equ $90000                ; 48 KB
-connect_ram  equ $9C000                ; 32 KB
-webs         equ $A4000                ; 80*128 bytes
+        .globl msg
+        .globl wmes2
+        .globl msgtim1
+        .globl weband
+        .globl cweb
+        .extern msgname
+; 112 webs instead of 48 need more room than there was: RAM the game never uses ($85000-$BFFFF)
+vertex_ram   equ $90000                ; 64 KB
+connect_ram  equ $A0000                ; 32 KB
+webs         equ $A8000                ; 112*128 bytes
     .endif
     .if ^^defined RINGFIX
     .else
@@ -3806,7 +3812,14 @@ xsel1:
     .else
         move #$10,webbase
     .endif
+    .if NEWWEBS
+        nop                        ; setbase has set it
+        nop
+        nop
+        nop
+    .else
         move #$1f,weband
+    .endif
         rts
     
 ; *******************************************************************
@@ -15124,7 +15137,11 @@ xtra2:  move.l a3,(a0)
         bsr WaitBlit               ; Wait for the blitter to finish.
         lea texter,a0              ; Load the GPU module in stoat.gas.
         jsr gpurun                 ; Run the selected GPU module.
+    .if NEWWEBS
+        jmp msgname                ; the same, then the level name with "superzapper recharge"
+    .else
         jmp gpuwait                ; Wait for the GPU to finish.
+    .endif
     
 ; *******************************************************************
 ; Unused code

@@ -190,8 +190,8 @@ ramboot:
 rbcopy: move.l (a0)+,(a1)+
         dbra d0,rbcopy
     .if NEWWEBS
-        lea $90000,a0              ; the RAM of the 80 webs, cleared as the game does with its own
-        move #($A6800-$90000)/4-1,d0
+        lea $90000,a0              ; the RAM of the 112 webs, cleared as the game does with its own
+        move #($AB800-$90000)/4-1,d0
 rbclr:  clr.l (a0)+
         dbra d0,rbclr
     .endif
@@ -440,6 +440,10 @@ ptdone: tst vadj                   ; the test the jsr replaced
 ; *******************************************************************
 sellevel:
         jsr centext                ; the bonus line (a0, a1, d0 as set by draw_o)
+    .if NEWWEBS
+        move #4,d0                 ; 3 rows above the bonus line, the same gap as below it
+lvname: move d0,-(a7)              ; row d0
+    .endif
         moveq #0,d1
         move cwave,d1
         addq #1,d1                 ; the level number
@@ -470,9 +474,16 @@ slunit: swap d1
         add.b #'0',d1
         move.b d1,(a0)+
         clr.b (a0)
+    .if NEWWEBS
+        jsr addname
+    .endif
         lea lvltxt,a0
         lea cfont,a1               ; the small font, as "up and down to select level"
+    .if NEWWEBS
+        move (a7)+,d0
+    .else
         move #4,d0                 ; 3 rows above the bonus line, the same gap as below it
+    .endif
         jmp centext
 lvlhead: dc.b "LEVEL "
         .even
@@ -720,6 +731,14 @@ earlyack:
         .globl  optrow0
         .globl  optstep
         .globl  selrow
+        .globl  msgname
+        .extern msg
+        .extern wmes2
+        .extern msgtim1
+        .extern weband
+        .extern cweb
+        .extern webnames
+        .extern gpuwait
         .even
 menudef:move #3,selected           ; tempest 2026
         rts
@@ -736,10 +755,36 @@ demoset:move #1,newlev
         move #2,selected
         rts
 setbase:move #$10,webbase
+        move #$1f,weband
         tst newlev
         beq pgx
         move #$30,webbase
+        move #$3f,weband           ; 64 levels before they repeat
         rts
+; the level's name in lower case (the font's other color), from the end of the text at a0;
+; nothing in the other games. Changes d0, a0, a1.
+addname:tst newlev
+        beq pgx
+        move cweb,d0
+        and #$3f,d0
+        lsl #2,d0
+        lea webnames,a1
+        move.l 0(a1,d0.w),a1
+        move.b #' ',(a0)+
+        move.b #' ',(a0)+
+anloop: move.b (a1)+,(a0)+
+        bne anloop
+        rts
+; the end of drawmsg: with "superzapper recharge", while the next web comes closer, its number and name
+msgname:jsr gpuwait
+        tst newlev
+        beq pgx
+        cmp.l #wmes2,msg
+        bne pgx
+        tst msgtim1
+        bmi pgx                    ; not while the message flies off
+        move #62,d0
+        jmp lvname
 optrow0:move #4,d7                 ; up to five lines, the first at y 100, 30 apart
         move #100,d5
         cmp.l #option1n,the_option
@@ -786,7 +831,11 @@ playtime: ds.l 1                   ; fields played in this game, without pauses
 timebuf: ds.b 28
     .endif
     .if METER
+    .if NEWWEBS
+lvltxt: ds.b 40
+    .else
 lvltxt: ds.b 12
+    .endif
 lvdrawn: ds.w 1                    ; the level number is on screen3
     .endif
     .if NEWWEBS

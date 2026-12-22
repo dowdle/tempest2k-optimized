@@ -52,7 +52,7 @@ Two rules kept the game intact:
 | `EVENSEL=1` | the level select screen offers even levels too (12 bytes changed, none added) | yes |
 | `PLAYTIME=1` | time played, without pauses, on the pause and Game Over screens; needs `METER` and `TINKKEY` | yes |
 | `RINGFIX=1` | height limit of the flying bonus levels 120 instead of 40, so every ring can be reached (two numbers) | yes |
-| `NEWWEBS=1` | a second Tempest 2000 with 32 new level shapes, "tempest 2026", as a fifth line on the game type screen; the original shapes stay in "tempest 2000". Needs `RAMCODE=1`. Wipes leftovers the game never reads: 44 KB free (`src/webs2026.s`, written by `tools/webs2026.py --asm`) | no |
+| `NEWWEBS=1` | a second Tempest 2000 with 64 new level shapes and level names, "tempest 2026", as a fifth line on the game type screen; the original shapes stay in "tempest 2000". Needs `RAMCODE=1`. Wipes leftovers the game never reads: 39 KB free (`src/webs2026.s`, written by `tools/webs2026.py --asm`) | no |
 | `TITLE2026=1` | the name Tempest 2026: redrawn title picture and the game type screen. Set by `build-rom.sh` in every build with switches; `-dTITLE2026=0` keeps the original name | yes |
 | `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
 | `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |
