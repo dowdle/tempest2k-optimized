@@ -437,7 +437,7 @@ bonus level.</li>
 the emulator, but only a few seconds of each were checked.</li>
 </ul>
 <div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block, made to start on the GameDrive, the MiSTer and
-BigPEmu. Both 4 MB ROMs of test set 17 were tried on the MiSTer; set 18 differs only in the names in Tempest 2000. The GameDrive is still to be tested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
+BigPEmu. Test set 18 was tried on the MiSTer and works. The GameDrive is still to be tested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
 on cartridge speed, so it should help on a real Jaguar with the GameDrive as much as on the MiSTer; that test is
 next.</div>
 

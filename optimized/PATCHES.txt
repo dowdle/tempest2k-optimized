@@ -68,11 +68,9 @@ What it changes
   - "2026" on the title screen.
   The songs, their authors and licenses are in SONGS.txt.
 
-Tested on the MiSTer Jaguar core (dual-RAM): both 4 MB files of test set 17. These
-patches make set 18, which adds the level names in "Tempest 2000"; that was tested in an emulator
-(jagrun). t2k-plus is unchanged
-since the previous patches: the same code as test set 13, itself tested in an emulator (jagrun)
-after set 12 was tested on the MiSTer. Not yet tried on a real Jaguar or GameDrive.
+Tested on the MiSTer Jaguar core (dual-RAM): Tempest 2026, test set 18, which
+these patches make. t2k-plus is unchanged since the previous patches: the same code as test set 13,
+itself tested in an emulator (jagrun) after set 12 was tested on the MiSTer. Not yet tried on a real Jaguar or GameDrive.
 
 Tempest 2000 (c) 1994 Atari Corp., by Jeff Minter (Llamasoft). Built from the source published at
 github.com/mwenge/tempest2k, using measurements and tools from Budfolk's Atari Jaguar Almanac
