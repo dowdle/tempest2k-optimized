@@ -39,13 +39,36 @@ def runs(src, tgt, gap=8):
     return r
 
 
+def pieces(tgt, a, b, least=64):
+    """tgt[a:b] split into (start, end, same): same is True for a run of one byte value"""
+    i = lit = a
+    while i < b:
+        j = i + 1
+        while j < b and tgt[j] == tgt[i]:
+            j += 1
+        if j - i >= least:
+            if i > lit:
+                yield lit, i, False
+            yield i, j, True
+            lit = j
+        i = j
+    if lit < b:
+        yield lit, b, False
+
+
 def make_bps(src, tgt, meta=b''):
     p = bytearray(b'BPS1') + bps_num(len(src)) + bps_num(len(tgt)) + bps_num(len(meta)) + meta
-    pos = 0
+    pos = tr = 0
     for a, b in runs(src, tgt):
         if a > pos:
             p += bps_num(((a - pos - 1) << 2) | 0)          # SourceRead
-        p += bps_num(((b - a - 1) << 2) | 1) + tgt[a:b]      # TargetRead
+        for s, e, same in pieces(tgt, a, b):
+            n = 1 if same else e - s
+            p += bps_num(((n - 1) << 2) | 1) + tgt[s:s + n]  # TargetRead
+            if same:                                         # TargetCopy of the byte just written
+                d = s - tr
+                p += bps_num(((e - s - 2) << 2) | 3) + bps_num(abs(d) << 1 | (d < 0))
+                tr = e - 1
         pos = b
     if pos < len(tgt):
         p += bps_num(((len(tgt) - pos - 1) << 2) | 0)
@@ -92,15 +115,15 @@ def apply_bps(src, p):
 
 
 def make_ips(src, tgt):
-    assert len(src) == len(tgt) and len(tgt) < 1 << 24
+    assert len(src) <= len(tgt) < 0x454F46                   # no offset reads as "EOF"
     p = bytearray(b'PATCH')
     for a, b in runs(src, tgt):
-        if a == 0x454F46:                                     # would read as "EOF"
-            a -= 1
-        while a < b:
-            n = min(b - a, 0xFFFF)
-            p += a.to_bytes(3, 'big') + n.to_bytes(2, 'big') + tgt[a:a + n]
-            a += n
+        for s, e, same in pieces(tgt, a, b):
+            while s < e:
+                n = min(e - s, 0xFFFF)
+                p += s.to_bytes(3, 'big')
+                p += b'\0\0' + n.to_bytes(2, 'big') + tgt[s:s + 1] if same else n.to_bytes(2, 'big') + tgt[s:s + n]
+                s += n
     return bytes(p + b'EOF')
 
 
@@ -110,8 +133,11 @@ def apply_ips(src, p):
     i = 5
     while p[i:i + 3] != b'EOF':
         o = int.from_bytes(p[i:i + 3], 'big'); n = int.from_bytes(p[i + 3:i + 5], 'big'); i += 5
-        assert n
-        out[o:o + n] = p[i:i + n]; i += n
+        if n:
+            d = p[i:i + n]; i += n
+        else:                                                 # a run of one byte
+            d = p[i + 2:i + 3] * int.from_bytes(p[i:i + 2], 'big'); i += 3
+        out[o:o + len(d)] = d
     return bytes(out)
 
 

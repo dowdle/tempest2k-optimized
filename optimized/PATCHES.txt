@@ -10,28 +10,27 @@ Original ROM (before) this applies to (Jaguar .j64, 2,097,152 bytes, often named
   SHA-1  3828d2f953224d06b5fe7ab3644d6a75fdfe79e3
 
 Patches (use the .bps; the .ips is for patchers without BPS support):
-  tempest-2026.bps / .ips              normal game rules                          -> CRC32 858a9d5f
-  t2k-plus.bps / .ips                  the same, keeps the name Tempest 2000      -> CRC32 649fe8b3
-  tempest-2026-test.bps / .ips         test: infinite lives, level select from 99 -> CRC32 b597a7a5
-  tempest-2026-tint-test.bps / .ips    as test, background tinted by frame rate   -> CRC32 28c9765a
+  tempest-2026-4MB.bps / .ips          Tempest 2026, normal game rules            -> CRC32 c11cc327
+  tempest-2026-4MB-test.bps / .ips     test: infinite lives, level select from 99,
+                                       level map                                  -> CRC32 e0043e73
+  t2k-plus.bps / .ips                  only the faster Tempest 2000: no new levels
+                                       or songs, keeps the original name          -> CRC32 649fe8b3
 
-Patched ROMs (after), all 2,097,152 bytes:
-  tempest-2026.j64
-    CRC32  858a9d5f
-    MD5    dc97ca438b30e1e8008c5e39464577a4
-    SHA-1  cf587728ef506fad775015e455b6890fd929c174
-  t2k-plus.j64
+Patched ROMs (after):
+  tempest-2026-4MB.j64          4,194,304 bytes
+    CRC32  c11cc327
+    MD5    30b944c552be9d80ff9d548a658f11f0
+    SHA-1  4e996dcf8a791ce073d4ad51d457a849536af75f
+  tempest-2026-4MB-test.j64     4,194,304 bytes
+    CRC32  e0043e73
+    MD5    784de9b0cac92c98c7b4e0eecea54f58
+    SHA-1  3c4449e161d42da3529049c543ee8846112d04c7
+  t2k-plus.j64                  2,097,152 bytes
     CRC32  649fe8b3
     MD5    bc3d01889576791e3be8e53df5d8eef2
     SHA-1  4957b1c86eb407949fb849830f1a5ba53c19b4f7
-  tempest-2026-test.j64
-    CRC32  b597a7a5
-    MD5    e66d58c98235a14a81732125060cf656
-    SHA-1  1c072b79660143fea3999f813ce910050c000fab
-  tempest-2026-tint-test.j64
-    CRC32  28c9765a
-    MD5    0a5c0d838dc77c2f1912672a28583644
-    SHA-1  85d1bdf8188e9d81b984355588ecab740d907bc4
+
+The 4 MB files are twice the size of the original ROM: the second half holds the songs and pictures.
 
 How to apply
   - Any computer, in a web browser: ROM Patcher JS
@@ -39,30 +38,37 @@ How to apply
     Choose the ROM, choose the patch, "Apply patch". Nothing is uploaded; it runs in the page.
   - Windows/Linux: Floating IPS (Flips)
       https://github.com/Alcaro/Flips/releases
-      flips --apply tempest-2026.bps "Tempest 2000 (World).j64" tempest-2026.j64
+      flips --apply tempest-2026-4MB.bps "Tempest 2000 (World).j64" tempest-2026-4MB.j64
   - macOS: MultiPatch
       https://github.com/Sappharad/MultiPatch/releases
 
-  Checked 2026-12-22: all eight patches give exactly the checksums above, with two separately
-  written patch programs of our own. The patches of the previous version, made by the same tool,
-  were also checked with ROM Patcher JS 3.0 and Flips v198. MultiPatch was not tested (no Mac).
+  Checked 2026-12-22: all six patches give exactly the checksums above with ROM Patcher JS 3.0
+  and with Flips v198 (Linux). MultiPatch was not tested (no Mac).
   The BPS patch checks the ROM's CRC32 first and refuses a different dump. An IPS patcher
   does not check: make sure the CRC32 above matches, or the result will not run.
 
 What it changes
-  - The busiest screens run up to half again as fast (level 59: 19.5 -> 29.5 frames per second).
+  Both versions:
+  - The busiest screens run up to half again as fast (level 59: 19.5 -> 29.5 frames per second,
+    measured in an earlier build with the same faster code).
   - Level number in the top right corner in play (not in bonus levels), and on the level select screen.
   - Time played, without pauses, on the pause and Game Over screens.
   - The level select screen offers even levels too.
   - Bonus levels: every ring can be reached. The original's controls stopped at a height of 40,
     with rings as high as 64 in the first course and 112 in later ones.
   - Keypad #: spike "tink" sound off/on.  Keypad *: level number off/on.
-  - "2026" on the title and game type screens (not in t2k-plus).
-  Everything else (graphics, music, scoring) is the original game.
+  Tempest 2026 only:
+  - "Tempest 2026", a fifth line on the game type screen: 64 new level shapes with names and nine
+    songs. "Tempest 2000" beside it has the original shapes and music, as do the other games.
+  - "About" on the game options screen (press Option on the game type screen): which levels should
+    stay? Voting-card.pdf is the same question on paper. The credits are there too.
+  - Test version: "level map" on the same screen shows all levels and starts the one you choose.
+  - "2026" on the title screen.
+  The songs, their authors and licenses are in SONGS.txt.
 
-Tested on the MiSTer Jaguar core (dual-RAM): test set 12. These patches make set 13, which differs
-only in redrawing a bonus token when keypad * removes the level number; that was tested in an
-emulator (jagrun). The previous version also ran in BigPEmu. Not yet tried on a real Jaguar.
+Tested on the MiSTer Jaguar core (dual-RAM): both 4 MB files (test set 17). t2k-plus is unchanged
+since the previous patches: the same code as test set 13, itself tested in an emulator (jagrun)
+after set 12 was tested on the MiSTer. Not yet tried on a real Jaguar or GameDrive.
 
 Tempest 2000 (c) 1994 Atari Corp., by Jeff Minter (Llamasoft). Built from the source published at
 github.com/mwenge/tempest2k, using measurements and tools from Budfolk's Atari Jaguar Almanac

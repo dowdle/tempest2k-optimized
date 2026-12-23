@@ -1,7 +1,7 @@
 # Tempest 2000, optimized
 
 A faster build of Jeff Minter's Tempest 2000 for the Atari Jaguar (1994), made from the source in this repository.
-Same game, same graphics, same sounds, same rules. The busiest screens run up to half again as fast.
+The original game is kept: same graphics, same sounds, same rules. The busiest screens run up to half again as fast.
 
 | Busiest stretch of level 59 | Frames per second |
 |---|---|
@@ -24,6 +24,9 @@ The full write-up with screenshots, measurements and a testing guide is
   the first course and 112 in later ones.
 - **Keypad `#`** turns the spike "tink" sound off and on; **keypad `*`** turns the level number off and on. While
   paused, the setting is shown under "PAUSED".
+- **Tempest 2026**, a fifth game type: 64 new level shapes with names and nine new songs ([`MUSIC.md`](MUSIC.md)) on a
+  4 MB cartridge. "Tempest 2000" beside it keeps the original shapes and music. The best 32 levels are to stay: the
+  "about" page in the game and the [voting card](doc/Voting-card.pdf) ask players which.
 - The original cheat still works: hold **A + 1 + 4 + 7** on the "Select Game Type to Play" screen.
 
 ## Getting it
@@ -52,9 +55,9 @@ Two rules kept the game intact:
 | `EVENSEL=1` | the level select screen offers even levels too (12 bytes changed, none added) | yes |
 | `PLAYTIME=1` | time played, without pauses, on the pause and Game Over screens; needs `METER` and `TINKKEY` | yes |
 | `RINGFIX=1` | height limit of the flying bonus levels 120 instead of 40, so every ring can be reached (two numbers) | yes |
-| `NEWWEBS=1` | a second Tempest 2000 with 64 new level shapes and level names, "tempest 2026", as a fifth line on the game type screen; the original shapes stay in "tempest 2000". Needs `RAMCODE=1`. Wipes leftovers the game never reads: 39 KB free (`src/webs2026.s`, written by `tools/webs2026.py --asm`) | no |
-| `NEWMUSIC=1` | nine new songs in Tempest 2026 (`MUSIC.md`), makes a 4 MB cartridge; needs `NEWWEBS=1` (`src/music2026.s`, written by `tools/music2026.py --asm`) | no |
-| `BIGMENU=1` | "about" (feedback address with QR code, credits) on the game options screen, with `TESTROM=1` also "level map": three cards of 32 levels, fire starts one; needs `NEWMUSIC=1` (pictures and voting card written by `tools/cards2026.py`) | no |
+| `NEWWEBS=1` | a second Tempest 2000 with 64 new level shapes and level names, "tempest 2026", as a fifth line on the game type screen; the original shapes stay in "tempest 2000". Needs `RAMCODE=1`. Wipes leftovers the game never reads: 39 KB free (`src/webs2026.s`, written by `tools/webs2026.py --asm`) | yes (not `t2k-plus`) |
+| `NEWMUSIC=1` | nine new songs in Tempest 2026 (`MUSIC.md`), makes a 4 MB cartridge; needs `NEWWEBS=1` (`src/music2026.s`, written by `tools/music2026.py --asm`) | yes (not `t2k-plus`) |
+| `BIGMENU=1` | "about" (feedback address with QR code, credits) on the game options screen, with `TESTROM=1` also "level map": three cards of 32 levels, fire starts one; needs `NEWMUSIC=1` (pictures and voting card written by `tools/cards2026.py`) | yes (not `t2k-plus`) |
 | `TITLE2026=1` | the name Tempest 2026: redrawn title picture and the game type screen. Set by `build-rom.sh` in every build with switches; `-dTITLE2026=0` keeps the original name | yes |
 | `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
 | `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |
@@ -80,9 +83,11 @@ work/
 ```sh
 optimized/tools/build-rom.sh retail                       # must print "identical to retail"
 S="-dMETER=1 -dNOTINT=1 -dRAMCODE=1 -dTINKKEY=1 -dEVENSEL=1 -dPLAYTIME=1 -dRINGFIX=1"
-optimized/tools/build-rom.sh tempest-2026 $S
-optimized/tools/build-rom.sh t2k-plus $S -dTITLE2026=0    # the same with the original name
-optimized/tools/mkpatch.py "Tempest 2000 (World).j64" roms/tempest-2026.j64 tempest-2026   # .bps + .ips
+N="-dNEWWEBS=1 -dNEWMUSIC=1 -dBIGMENU=1"
+optimized/tools/build-rom.sh tempest-2026-4MB $S $N
+optimized/tools/build-rom.sh tempest-2026-4MB-test $S $N -dTESTROM=1 -dT2KMAX=98
+optimized/tools/build-rom.sh t2k-plus $S -dTITLE2026=0    # only the faster Tempest 2000, 2 MB
+optimized/tools/mkpatch.py "Tempest 2000 (World).j64" roms/tempest-2026-4MB.j64 tempest-2026-4MB   # .bps + .ips
 ```
 
 Builds land in `work/roms/` with jagcart's signed boot block, so they start on the GameDrive, the MiSTer and
