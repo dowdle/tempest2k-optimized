@@ -10,21 +10,20 @@ Original ROM (before) this applies to (Jaguar .j64, 2,097,152 bytes, often named
   SHA-1  3828d2f953224d06b5fe7ab3644d6a75fdfe79e3
 
 Patches (use the .bps; the .ips is for patchers without BPS support):
-  tempest-2026-4MB.bps / .ips          Tempest 2026, normal game rules            -> CRC32 d3677586
-  tempest-2026-4MB-test.bps / .ips     test: infinite lives, level select from 99,
-                                       level map                                  -> CRC32 7df00efe
+  tempest-2026-4MB.bps / .ips          Tempest 2026, normal game rules            -> CRC32 42830bd1
+  tempest-2026-4MB-test.bps / .ips     test: infinite lives, level select from 99 -> CRC32 8c16b621
   t2k-plus.bps / .ips                  only the faster Tempest 2000: no new levels
                                        or songs, keeps the original name          -> CRC32 649fe8b3
 
 Patched ROMs (after):
   tempest-2026-4MB.j64          4,194,304 bytes
-    CRC32  d3677586
-    MD5    09c239a350d2d03c6ef4c62a3a3913fb
-    SHA-1  6ebb25aaf1aa65c021681dff45b3b90420b22e1c
+    CRC32  42830bd1
+    MD5    0a19560b9b207437f6d0b80af7836dee
+    SHA-1  86eddf2686d818f24ba7ef9e3536026c38e05ce8
   tempest-2026-4MB-test.j64     4,194,304 bytes
-    CRC32  7df00efe
-    MD5    0c3bdd9c66914f19b1e122d2dd9f574f
-    SHA-1  d21bde563f9387ce37b8ef5239412430ca79189f
+    CRC32  8c16b621
+    MD5    30be2f8ea5233ec0a6fae008ed20ff21
+    SHA-1  b763847a86174851d99aeca4feecead36a74a62f
   t2k-plus.j64                  2,097,152 bytes
     CRC32  649fe8b3
     MD5    bc3d01889576791e3be8e53df5d8eef2
@@ -58,19 +57,21 @@ What it changes
     with rings as high as 64 in the first course and 112 in later ones.
   - Keypad #: spike "tink" sound off/on.  Keypad *: level number off/on.
   Tempest 2026 only:
-  - "Tempest 2026", a fifth line on the game type screen: 64 new level shapes with names and nine
-    songs. "Tempest 2000" beside it has the original shapes and music, as do the other games.
-  - "About" on the game options screen (press Option on the game type screen): which levels should
-    stay? Voting-card.pdf is the same question on paper. The credits are there too.
-  - Test version: "level map" on the same screen shows all levels and starts the one you choose.
-  - Level names on the level select screen and on the way to the next level, in "Tempest 2026" and
-    "Tempest 2000".
+  - "Tempest 2026 A" and "Tempest 2026 B" on the game type screen: two games of 32 levels each, with
+    64 new level shapes, all with names, and nine songs. Each starts at level 1, as the original does.
+    "Tempest 2000" beside them has the original shapes and music, as do the other games.
+  - Level map: press Pause on the game type screen to see all levels and start any of them. That is
+    practice: no high score, no Key, and it does not unlock levels.
+  - "About" on the game options screen (press Option on the game type screen), with the credits for
+    the songs, the tools and the people behind this version.
+  - Level names on the level select screen and on the way to the next level, in Tempest 2026 and
+    Tempest 2000.
   - "2026" on the title screen.
   The songs, their authors and licenses are in SONGS.txt.
 
-Tested on the MiSTer Jaguar core (dual-RAM): Tempest 2026, test set 18, which
-these patches make. t2k-plus is unchanged since the previous patches: the same code as test set 13,
-itself tested in an emulator (jagrun) after set 12 was tested on the MiSTer. Not yet tried on a real Jaguar or GameDrive.
+Tested in an emulator (jagrun): test set 19, which these patches make. The set before it, 18, works on
+the MiSTer Jaguar core (dual-RAM). t2k-plus is unchanged since test set 13, itself tested in an emulator
+after set 12 was tested on the MiSTer. Not yet tried on a real Jaguar or GameDrive.
 
 Tempest 2000 (c) 1994 Atari Corp., by Jeff Minter (Llamasoft). Built from the source published at
 github.com/mwenge/tempest2k, using measurements and tools from Budfolk's Atari Jaguar Almanac

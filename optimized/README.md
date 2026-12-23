@@ -24,9 +24,10 @@ The full write-up with screenshots, measurements and a testing guide is
   the first course and 112 in later ones.
 - **Keypad `#`** turns the spike "tink" sound off and on; **keypad `*`** turns the level number off and on. While
   paused, the setting is shown under "PAUSED".
-- **Tempest 2026**, a fifth game type: 64 new level shapes with names and nine new songs ([`MUSIC.md`](MUSIC.md)) on a
-  4 MB cartridge. "Tempest 2000" beside it keeps the original shapes and music. The best 32 levels are to stay: the
-  "about" page in the game and the [voting card](doc/Voting-card.pdf) ask players which.
+- **Tempest 2026 A and B**, two more games of 32 levels each: 64 new level shapes with names and nine new songs
+  ([`MUSIC.md`](MUSIC.md)) on a 4 MB cartridge. "Tempest 2000" beside them keeps the original shapes and music.
+- **Level map:** Pause on the game type screen shows all 96 levels, 32 to a card, and starts any of them for practice
+  (no high score, no Key). The levels are also on a page to print, the [level chart](doc/Level-chart.pdf).
 - The original cheat still works: hold **A + 1 + 4 + 7** on the "Select Game Type to Play" screen.
 
 ## Getting it
@@ -57,7 +58,7 @@ Two rules kept the game intact:
 | `RINGFIX=1` | height limit of the flying bonus levels 120 instead of 40, so every ring can be reached (two numbers) | yes |
 | `NEWWEBS=1` | a second Tempest 2000 with 64 new level shapes and level names, "tempest 2026", as a fifth line on the game type screen; the original shapes stay in "tempest 2000". Needs `RAMCODE=1`. Wipes leftovers the game never reads: 39 KB free (`src/webs2026.s`, written by `tools/webs2026.py --asm`) | yes (not `t2k-plus`) |
 | `NEWMUSIC=1` | nine new songs in Tempest 2026 (`MUSIC.md`), makes a 4 MB cartridge; needs `NEWWEBS=1` (`src/music2026.s`, written by `tools/music2026.py --asm`) | yes (not `t2k-plus`) |
-| `BIGMENU=1` | level names in Tempest 2000 too; "about" (feedback address with QR code, credits) on the game options screen, with `TESTROM=1` also "level map": three cards of 32 levels, fire starts one; needs `NEWMUSIC=1` (pictures and voting card written by `tools/cards2026.py`) | yes (not `t2k-plus`) |
+| `BIGMENU=1` | Tempest 2026 as two games of 32 levels, A and B; level names in Tempest 2000 too; the level map (pause on the game type screen, or the game options): three cards of 32 levels, fire starts one for practice; "about" with QR code and credits; needs `NEWMUSIC=1` (pictures and level chart written by `tools/cards2026.py`) | yes (not `t2k-plus`) |
 | `TITLE2026=1` | the name Tempest 2026: redrawn title picture and the game type screen. Set by `build-rom.sh` in every build with switches; `-dTITLE2026=0` keeps the original name | yes |
 | `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
 | `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |

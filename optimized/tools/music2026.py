@@ -21,7 +21,7 @@ def layout():
     return out
 
 
-PICS, PICSIZE = ['card1', 'card2', 'card3', 'about', 'credits'], 320 * 224 * 2
+PICS, PICSIZE = ['card1', 'card2', 'card3', 'about', 'credits', 'made'], 320 * 224 * 2
 
 
 def pictures():

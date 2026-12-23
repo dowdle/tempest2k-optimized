@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The level map and the about pages (switch BIGMENU), and the printed voting card.
+"""The level map and the about pages (switch BIGMENU), and the printed level chart.
 
 usage: cards2026.py JAGUAR_TOOLS_SOURCE [PREVIEW_DIR]
-writes ../../src/images/cards/*.cry (320x224, 16 bit CRY), ../../src/cards2026.s and ../doc/Voting-card.pdf
+writes ../../src/images/cards/*.cry (320x224, 16 bit CRY), ../../src/cards2026.s and ../doc/Level-chart.pdf
 """
 import os, re, struct, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -52,8 +52,8 @@ def shape(g, p, c, box, col, w, paper=False):
 
 ORG = {n: (p, c) for n, p, c in W.originals()}; NEW = {n: (p, c) for n, p, c in W.SHAPES + W.SHAPES2}
 ONAMES = [n.replace('"', '') for _, n in W.ORIGINAL[:32]]
-CARDS = [('Tempest 2000', 'original levels', 1, [(n, *ORG[f'web{k}']) for (k, _), n in zip(W.ORIGINAL[:32], ONAMES)]),
-         ('Tempest 2026', 'first set', 1, [(n, *NEW[n]) for n in W.LEVELS]), ('Tempest 2026', 'second set', 33, [(n, *NEW[n]) for n in W.LEVELS2])]
+CARDS = [('Tempest 2000', 'the original levels', 0, [(n, *ORG[f'web{k}']) for (k, _), n in zip(W.ORIGINAL[:32], ONAMES)]),
+         ('Tempest 2026 A', '32 new levels', 1, [(n, *NEW[n]) for n in W.LEVELS]), ('Tempest 2026 B', '32 more', 2, [(n, *NEW[n]) for n in W.LEVELS2])]
 CX, CY, CW, CH = 8, 16, 38, 47                          # the cells; the same numbers are in extras.s
 
 
@@ -66,27 +66,27 @@ def text(g, x, y, s, size, col, bold=1, right=False, mid=False):
 
 
 def card(k):
-    title, sub, first, L = CARDS[k]; im, g = page()
-    x = text(g, 9, -1, title, 11, GOLD); text(g, 14 + x, 1, f'{sub}, {first} to {first + 31}', 9, WHITE); text(g, 311, 1, f'< {k + 1} of 3 >', 9, CYAN, right=True)
+    title, sub, sch, L = CARDS[k]; im, g = page()
+    x = text(g, 9, -1, title, 11, GOLD); text(g, 14 + x, 1, sub, 9, WHITE); text(g, 311, 1, f'< {k + 1} of 3 >', 9, CYAN, right=True)
     for i, (n, p, c) in enumerate(L):
         x, y = CX + i % 8 * CW, CY + i // 8 * CH
         g.rectangle([(x + 1) * A, (y + 1) * A, (x + CW - 1) * A, (y + CH - 1) * A], fill=(0, 0, 0), outline=(40, 40, 60), width=A // 2)
-        shape(g, p, c, ((x + 5) * A, (y + 13) * A, (x + CW - 5) * A, (y + CH - 4) * A), W.SCHEMES[(i // 8 + (first > 1)) % 5], A * 3 // 5)
-        text(g, x + 4, y + 1, str(first + i), 8.5, WHITE)
+        shape(g, p, c, ((x + 5) * A, (y + 13) * A, (x + CW - 5) * A, (y + CH - 4) * A), W.SCHEMES[(i // 8 + (sch == 2)) % 5], A * 3 // 5)
+        text(g, x + 4, y + 1, str(1 + i), 8.5, WHITE)
     return im
 
 
 def about():
     im, g = page()
-    text(g, 160, 0, 'Which levels are keepers?', 17, GOLD, mid=True)
+    text(g, 160, 0, 'About Tempest 2026', 17, GOLD, mid=True)
     m = 4; q = (29 + 8) * m; x, y = 8, 30                                # 4 pixels a module, quiet zone of 4 modules
     g.rectangle([x * A, y * A, (x + q) * A - 1, (y + q) * A - 1], fill=WHITE)
     for r, l in enumerate(QR):
         for c, b in enumerate(l):
             if b == '1': X, Y = x + (c + 4) * m, y + (r + 4) * m; g.rectangle([X * A, Y * A, (X + m) * A - 1, (Y + m) * A - 1], fill=(0, 0, 0))
-    for i, s in enumerate(('Tempest 2026 has 64', 'new levels. The best 32', 'will stay.')): text(g, 166, 30 + i * 14, s, 11, WHITE)
-    for i, s in enumerate(('Tell us the numbers or', 'names of the keepers', 'and of the stinkers!')): text(g, 166, 80 + i * 14, s, 11, CYAN)
-    for i, s in enumerate(('Scan the code, or open', 'the address below and', 'choose "New issue".')): text(g, 166, 130 + i * 14, s, 11, WHITE)
+    for i, s in enumerate(('Two new games, A and B:', '32 levels each, all with', 'names, and nine songs.')): text(g, 166, 30 + i * 14, s, 11, WHITE)
+    for i, s in enumerate(('To try any level, press', 'Pause on the game type', 'screen: the level map.')): text(g, 166, 80 + i * 14, s, 11, CYAN)
+    for i, s in enumerate(('Bugs, ideas, questions?', 'Scan the code, or open', 'the address below.')): text(g, 166, 130 + i * 14, s, 11, WHITE)
     text(g, 160, 182, URL.replace('https://', ''), 10, GOLD, mid=True)
     text(g, 160, 204, 'Fire: credits     Option: back', 10, GREY, mid=True)
     return im
@@ -102,8 +102,22 @@ def credits():
     text(g, 160, 41, 'Tempest 2026 is an unofficial, optimized version of it', 10, WHITE, mid=True)
     text(g, 160, 62, 'Songs in Tempest 2026', 12, CYAN, mid=True); k = 1
     for i, (f, l) in enumerate(M.SONGS):
-        t, a = CREDITS[f[:2]]; y = 80 + i * 13; text(g, 48, y, f'{k}-{k + l - 1}', 9.5, GREY, right=True); text(g, 56, y, t, 9.5, WHITE); text(g, 170, y, a, 9.5, GOLD); k += l
-    text(g, 160, 204, 'Fire: back', 10, GREY, mid=True)
+        t, a = CREDITS[f[:2]]; y = 80 + i * 13; text(g, 48, y, f'{"AB"[k > 32]} {(k - 1) % 32 + 1}-{(k + l - 2) % 32 + 1}', 9.5, GREY, right=True); text(g, 56, y, t, 9.5, WHITE); text(g, 170, y, a, 9.5, GOLD); k += l
+    text(g, 160, 204, 'Fire: how it was made     Option: back', 10, GREY, mid=True)
+    return im
+
+
+def made():
+    im, g = page(); text(g, 160, 0, 'How it was made', 17, GOLD, mid=True); y = 27
+    for h, L in (('Budfolk', ('Atari Jaguar Almanac: hardware measurements', 'jaguar-tools: jagemu, jagrun and jagcart', 'atari-jaguar.com')),
+                 ('mwenge', ('the cleaned-up Tempest 2000 source code',)),
+                 ('Reboot and Friends', ('the assembler rmac and the linker rln, after', 'Landon Dyer and Allan K. Pratt',)),
+                 ('Claude, an AI assistant by Anthropic', ('programming, level shapes and testing with bots',)),
+                 ('MiSTer FPGA, Jaguar core', ('playtesting on real screens and controllers',))):
+        text(g, 14, y, h, 11, CYAN); y += 13
+        for l in L: text(g, 24, y, l, 10, WHITE); y += 11.5
+        y += 5
+    text(g, 160, 208, 'Fire: back', 10, GREY, mid=True)
     return im
 
 
@@ -113,11 +127,11 @@ def save(im, n):
     if len(sys.argv) > 2: b = Image.new('RGB', im.size); b.putdata([cry16_to_rgb(z) for z in v]); b.save(f'{sys.argv[2]}/{n}.png')
 
 
-def voting(out):
+def chart(out):
     D = 300; im = Image.new('RGB', (2550, 3300), 'white'); g = ImageDraw.Draw(im); L = CARDS[1][3] + CARDS[2][3]
     def t(x, y, s, z, c=(0, 0, 0), b=1, mid=0): f = font(z, b); g.text((x - (g.textlength(s, font=f) / 2 if mid else 0), y), s, font=f, fill=c)
-    t(130, 90, 'Tempest 2026 voting card', 84); t(130, 205, 'Tick "keep" for the levels you enjoy and "drop" for the stinkers. Leave the others empty.', 38, b=0)
-    t(130, 262, 'Then send the numbers: ' + URL.replace('https://', ''), 38, b=0)
+    t(130, 90, 'The levels of Tempest 2026', 84); t(130, 205, 'Tempest 2026 A and Tempest 2026 B: two games of 32 levels. To try any of them, press Pause on the', 36, b=0)
+    t(130, 262, 'game type screen for the level map.', 36, b=0)
     m = 7; X0, Y0 = 2550 - 130 - 29 * m, 90
     for r, l in enumerate(QR):
         for c, b in enumerate(l):
@@ -125,16 +139,15 @@ def voting(out):
     w, h = 2290 // 8, 350
     for i, (n, p, c) in enumerate(L):
         x, y = 130 + i % 8 * w, 345 + i // 8 * h; g.rectangle([x, y, x + w, y + h], outline=(150, 150, 150), width=2)
-        a, b = W.SCHEMES[i // 8 % 5]; shape(g, p, c, (x + 40, y + 72, x + w - 40, y + 262), (a, tuple(z // 2 for z in b)), 2, paper=True)
-        t(x + 12, y + 6, str(i + 1), 44); t(x + 76, y + 17, n, 29, b=0)
-        for k, s in ((14, 'keep'), (150, 'drop')): g.rectangle([x + k, y + 294, x + k + 34, y + 328], outline=(0, 0, 0), width=3); t(x + k + 44, y + 288, s, 30, b=0)
-    t(130, 3165, 'Your name or nickname (if you like): ______________________     Played on: MiSTer / Jaguar / emulator     Difficulty: too easy / right / too hard', 32, b=0)
+        a, b = W.SCHEMES[i // 8 % 5]; shape(g, p, c, (x + 40, y + 72, x + w - 40, y + 318), (a, tuple(z // 2 for z in b)), 2, paper=True)
+        t(x + 10, y + 8, f'{"AB"[i // 32]}{i % 32 + 1}', 40); t(x + 92, y + 17, n, 27, b=0)
+    t(130, 3165, 'Bugs, ideas and questions: ' + URL.replace('https://', ''), 36, b=0)
     im.save(out, resolution=D); im.resize((850, 1100), Image.LANCZOS).save(out.replace('.pdf', '.png'))
 
 
-P = [('card1', card(0)), ('card2', card(1)), ('card3', card(2)), ('about', about()), ('credits', credits())]
+P = [('card1', card(0)), ('card2', card(1)), ('card3', card(2)), ('about', about()), ('credits', credits()), ('made', made())]
 for n, im in P: save(im, n)
 s = ['; Written by optimized/tools/cards2026.py: where the pictures are, and the names of the original levels']
 s += [f'pic{n}:  equ ${a:X}' .replace(':  equ', ' equ') for (n, _), a in zip(P, M.pictures())]
 s += ['orgnames:'] + [f'        dc.l onam{i}' for i in range(32)] + [f'onam{i}:   dc.b "{n.lower()}",0' for i, n in enumerate(ONAMES)] + ['        .even', '']
-open(os.path.join(HERE, '../../src/cards2026.s'), 'w').write('\n'.join(s)); voting(os.path.join(HERE, '../doc/Voting-card.pdf'))
+open(os.path.join(HERE, '../../src/cards2026.s'), 'w').write('\n'.join(s)); chart(os.path.join(HERE, '../doc/Level-chart.pdf'))

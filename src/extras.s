@@ -12,7 +12,7 @@
         .include "jaguar.inc"
     .if ^^defined BIGMENU
     .else
-BIGMENU equ 0                          ; BIGMENU=1: about pages and (test ROMs) the level map
+BIGMENU equ 0                          ; BIGMENU=1: tempest 2026 a and b, level map, about pages
     .endif
     .if ^^defined TESTROM
     .else
@@ -213,6 +213,8 @@ rbclr:  clr.l (a0)+
         clr mapsel
         clr mapjump
         clr mapon
+        clr mapreq
+        clr mapgam
     .endif
         jmp Init                   ; rebased: Init in RAM
     .endif
@@ -524,6 +526,12 @@ newgame:
 ; *******************************************************************
 overtime:
         clr.l pongz                ; the clr the jsr replaced
+    .if BIGMENU
+        tst mapgam
+        beq otreal
+        move.l mapkeep,t2k_max     ; practice: as before the game
+otreal:
+    .endif
         tst auto                   ; not after the demo
         bne otdone
         tst h2h
@@ -544,6 +552,13 @@ overclr:
         movem.l d0-d7/a0-a2,-(a7)
         bsr otclear
         movem.l (a7)+,d0-d7/a0-a2
+    .if BIGMENU
+        tst mapgam
+        beq ochi
+        clr mapgam
+        rts                        ; practice: no high score, no Key
+ochi:
+    .endif
         jmp dohiscores             ; returns for us
 
 otclear:
@@ -764,11 +779,21 @@ menudef:move #3,selected           ; tempest 2026
         rts
 pickgame:
         clr newlev
+    .if BIGMENU
+        clr mapgam
+        cmp #5,selected            ; duel: back with eq
+        beq pgx
+        cmp #3,selected
+        bcs pgx                    ; the older games: ne
+        move selected,newlev       ; 3 and 4: 1 for "2026 a", 2 for "2026 b"
+        subq #2,newlev
+    .else
         cmp #4,selected            ; duel: back with eq
         beq pgx
         cmp #3,selected
         bne pgx
         move #1,newlev
+    .endif
         move #2,selected           ; and back with ne
 pgx:    rts
 demoset:move #1,newlev
@@ -779,7 +804,13 @@ setbase:move #$10,webbase
         tst newlev
         beq pgx
         move #$30,webbase
+    .if BIGMENU
+        cmp #2,newlev              ; two games of 32 levels
+        bne pgx
+        move #$50,webbase
+    .else
         move #$3f,weband           ; 64 levels before they repeat
+    .endif
         rts
 ; the level's name in lower case (the font's other color), from the end of the text at a0;
 ; nothing in the other games (without BIGMENU also not in tempest 2000). Changes d0, a0, a1.
@@ -794,13 +825,13 @@ adorg:  move cweb,d0
         and #$1f,d0
         lea orgnames,a1            ; the 32 levels of tempest 2000
         bra adget
-adnew:
+adnew:  bsr newnum
     .else
 addname:tst newlev
         beq pgx
-    .endif
         move cweb,d0
         and #$3f,d0
+    .endif
         lea webnames,a1
 adget:  lsl #2,d0
         move.l 0(a1,d0.w),a1
@@ -809,6 +840,15 @@ adget:  lsl #2,d0
 anloop: move.b (a1)+,(a0)+
         bne anloop
         rts
+    .if BIGMENU
+; the current level's place among the 64 new ones, in d0
+newnum: move cweb,d0
+        and #$1f,d0
+        cmp #2,newlev
+        bne pgx
+        add #32,d0
+        rts
+    .endif
 ; the end of drawmsg: with "superzapper recharge", while the next web comes closer, its number and name
 msgname:jsr gpuwait
     .if BIGMENU
@@ -836,6 +876,12 @@ optrow0:move #4,d7                 ; up to five lines, the first at y 100, 30 ap
     .endif
         bne pgx
         move #96,d5                ; five lines: from 96, 26 apart
+    .if BIGMENU
+        cmp.l #option1n,the_option
+        bne pgx
+        moveq #5,d7                ; six lines: from 94, 22 apart
+        move #94,d5
+    .endif
         rts
     .if BIGMENU
 tight:  cmp.l #option1n,the_option ; eq for the screens with up to five lines
@@ -851,10 +897,28 @@ optstep:add #30,d5
     .endif
         bne ostep2
         sub #4,d5
+    .if BIGMENU
+        cmp.l #option1n,the_option
+        bne ostep2
+        subq #4,d5
+    .endif
 ostep2: subq #1,d7                 ; back with mi after the last
         rts
     .if BIGMENU
-selrow: bsr tight
+selrow: cmp.l #option1n,the_option
+        bne selro2
+        movem.l d0-d7/a0-a6,-(a7)
+        lea maphint,a0             ; under "press option for game options"
+        lea cfont,a1
+        move #26,d0
+        jsr centext
+        movem.l (a7)+,d0-d7/a0-a6
+        mulu #22,d7
+        add #99,d7
+        rts
+maphint:dc.b "PRESS pause FOR LEVEL MAP",0
+        .even
+selro2: bsr tight
     .else
 selrow: cmp.l #option1n,the_option ; the pyramid beside the selected line
     .endif
@@ -878,8 +942,13 @@ levsong:tst newlev
         lea webtunes,a0
         move.b 0(a0,d0.w),d0
         rts
-lsnew:  move cweb,d0
+lsnew:
+    .if BIGMENU
+        bsr newnum
+    .else
+        move cweb,d0
         and #$3f,d0
+    .endif
         lea levsongs,a0
         move.b 0(a0,d0.w),d0
         ext.w d0
@@ -896,8 +965,10 @@ modbase equ $8d6800                    ; as in yak.s
     .endif
     .if BIGMENU
 ; *******************************************************************
-; BIGMENU=1: on the game options screen "about" (two pages) and, in a test ROM, "level map": three
-; cards of 32 levels, drawn by tools/cards2026.py. Fire starts the level at once, option goes back.
+; BIGMENU=1: "tempest 2026" as two games of 32 levels, a and b; on the game options screen "about" (three
+; pages) and "level map" (also with pause on the game type screen): three cards of 32 levels, drawn by
+; tools/cards2026.py. Fire starts the level at once, option goes back. A game started from the map is
+; practice: it leaves the high scores, the Keys and the highest level reached as they were.
 ; *******************************************************************
         .extern attract
         .extern thang
@@ -931,8 +1002,15 @@ modbase equ $8d6800                    ; as in yak.s
         .globl  nxtopt
         .globl  mapset
         .globl  mapzoom
-OPTNEW  equ 3+TESTROM                  ; lines before "controller type"
-setopt2:lea opt2tab,a0
+        .extern t2k_max
+        .globl  optpau
+OPTNEW  equ 4                  ; lines before "controller type"
+setopt2:tst mapreq                 ; pause was pressed: straight to the map
+        beq so2go
+        clr mapreq
+        addq #4,a7
+        bra levmap
+so2go:  lea opt2tab,a0
         lea optram,a1
         moveq #8,d0
 so2cp:  move.l (a0)+,(a1)+
@@ -941,26 +1019,26 @@ so2cp:  move.l (a0)+,(a1)+
         move #OPTNEW-1,selectable
         rts
 opt2tab:dc.l o2t1,o2t2,o2s1,o2s2,o2sab
-    .if TESTROM
-        dc.l o2smap
-    .else
-        dc.l 0
-    .endif
-        dc.l 0,0,0
+        dc.l o2smap,0,0,0
 o2sab:  dc.b "about",0
 o2smap: dc.b "level map",0
         .even
-sopt2n: move.l #o2s3,optram+20+(4*TESTROM)       ; rotary controllers are enabled: their line too
+sopt2n: move.l #o2s3,optram+24 ; rotary controllers are enabled: their line too
         move #OPTNEW,selectable
+        rts
+; on the game type screen, every field: ne if option or pause is pressed
+optpau: btst.b #4,pad_now
+        beq oppau2
+        move #1,mapreq
+        rts                        ; ne from the move
+oppau2: btst.b #1,pad_now+2
         rts
 ; line d0 (2 on) of the options was chosen; not back to the caller for about and the map
 nxtopt: cmp #OPTNEW,d0
         beq pgx
         addq #4,a7
-    .if TESTROM
         cmp #3,d0
         beq levmap
-    .endif
 ; the about pages
         move.l #picabout,aboutpic
         bsr aboutscr
@@ -969,6 +1047,12 @@ nxtopt: cmp #OPTNEW,d0
         tst optpress
         bne scrout
         move.l #piccredits,aboutpic
+        bsr aboutscr
+        tst z
+        bne scrout
+        tst optpress
+        bne scrout
+        move.l #picmade,aboutpic   ; the tools and the people behind them
         bsr aboutscr
 scrout: jsr thang                  ; wait until option is up again: the next screen looks at it too
         tst z
@@ -1038,8 +1122,8 @@ aboutnav:                          ; every field
         beq pgx
         move #1,optpress
         rts
-    .if TESTROM
 levmap: move #1,mapon
+        clr optpress
         move #3,picclr
         move #16,maprep
         move.l #mapdraw,demo_routine
@@ -1054,6 +1138,8 @@ levmap: move #1,mapon
         move mapsel,d0
         bsr mapgame
         move d0,mapjump
+        move #1,mapgam
+        move.l t2k_max,mapkeep     ; and t2k_high
         move #2,selected
         move #1,players
         move #$1c,bulland
@@ -1061,13 +1147,17 @@ levmap: move #1,mapon
         move #1,entities
         move #-1,keyplay
         jmp opling
-; cell d0 (0 to 95): newlev, and the level number (1 to 64) in d0
+; cell d0 (0 to 95): newlev, and the level number (1 to 32) in d0
 mapgame:clr newlev
         addq #1,d0
         cmp #32,d0
         ble pgx
         sub #32,d0
         move #1,newlev
+        cmp #32,d0
+        ble pgx
+        sub #32,d0
+        move #2,newlev
         rts
 mapdraw:moveq #0,d0
         move mapsel,d0
@@ -1111,7 +1201,15 @@ mapdraw:moveq #0,d0
         bsr mapy
         move d5,d0
         add #208,d0
-        jmp lvname                 ; "LEVEL nn  name"
+        jsr lvname                 ; "LEVEL nn  name"
+        bsr mapy
+        move d5,d0
+        add #217,d0
+        lea mapkeys,a0
+        lea cfont,a1
+        jmp centext
+mapkeys:dc.b "FIRE practice  OPTION back",0
+        .even
 mapbar: movem.l d0-d6,-(a7)
         move.l gpu_screen,a0
         jsr BlitBlock
@@ -1169,7 +1267,6 @@ mn3:    subq #8,d1                 ; up
         add #32,d1
 mnset:  move d1,mapsel
         rts
-    .endif
 ; the level select screen: the level it starts on is d0, or the one from the map
 mapset: tst mapjump
         beq msdef
@@ -1186,9 +1283,15 @@ mapzoom:move.l #zoomto,routine
         rts
         .include "cards2026.s"
     .endif
+    .if BIGMENU
+option1n: dc.l o1t1,o1t2,o1s1,o1s2,o1s3n,o1s5n,o1s6n,o1s4,0
+o1s6n:  dc.b "tempest 2026 b",0
+o1s5n:  dc.b "tempest 2026 a",0
+    .else
 option1n: dc.l o1t1,o1t2,o1s1,o1s2,o1s3n,o1s5n,o1s4,0
-o1s3n:  dc.b "tempest 2000",0
 o1s5n:  dc.b "tempest 2026",0
+    .endif
+o1s3n:  dc.b "tempest 2000",0
         .even
     .endif
         .phrase                    ; whole 8-byte phrases, as the linker counts them
@@ -1220,7 +1323,7 @@ lvltxt: ds.b 12
 lvdrawn: ds.w 1                    ; the level number is on screen3
     .endif
     .if NEWWEBS
-newlev: ds.w 1                     ; 1: tempest 2026, the new webs
+newlev: ds.w 1                     ; 1: tempest 2026 (a), the new webs; 2: tempest 2026 b
     .endif
     .if OVLCACHE
         .long
@@ -1236,4 +1339,7 @@ mapjump: ds.w 1                    ; level to start, 0: none
 maprep: ds.w 1
 picclr: ds.w 1
 mapon:  ds.w 1
+mapreq: ds.w 1                     ; pause on the game type screen
+mapgam: ds.w 1                     ; this game was started from the map
+mapkeep: ds.l 1                    ; t2k_max and t2k_high before it
     .endif

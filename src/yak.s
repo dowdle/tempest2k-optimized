@@ -488,7 +488,7 @@ TITLE2026 equ 0
     .endif
     .if ^^defined BIGMENU
     .else
-BIGMENU equ 0                          ; BIGMENU=1: about pages, in test ROMs also the level map, on the game options screen; needs NEWMUSIC
+BIGMENU equ 0                          ; BIGMENU=1: tempest 2026 as two games, a and b; level map; about pages; needs NEWMUSIC
     .endif
     .if BIGMENU
         .globl attract
@@ -523,6 +523,8 @@ BIGMENU equ 0                          ; BIGMENU=1: about pages, in test ROMs al
         .extern sopt2n
         .extern nxtopt
         .extern mapset
+        .extern optpau
+        .globl t2k_max
         .extern mapzoom
     .endif
     .if ^^defined NEWMUSIC
@@ -3592,10 +3594,14 @@ dcc:    tst z                      ; Has the player done a hard reset?
         clr t2k
         clr webbase
         move #$0f,weband
+    .if BIGMENU
+        move #5,selectable         ; six: tempest 2026 a and b
+    .else
     .if NEWWEBS
         move #4,selectable         ; five
     .else
         move #3,selectable         ; There are 4 possible options.
+    .endif
     .endif
         ; Player can choose: Traditional, Tempest Plus, Tempest 2000, or Tempest Duel (Head to Head).
         bsr do_choose              ; Display the selection screen for Game Type.
@@ -3933,7 +3939,12 @@ oselector:
     
         ; Still on the 'Game to Play' screen, check if the player has
         ; pressed the 'Option' Button.
+    .if BIGMENU
+nchen:  jsr optpau                 ; option, or pause for the level map?
+        nop
+    .else
 nchen:  btst.b #1,pad_now+2        ; Was the option button pressed?
+    .endif
         beq selector               ; If not, check if we're on the 'Options' screen already.
         move #1,optpress           ; Signal option button was pressed.
         move.l #rrts,routine       ; And exit now.
@@ -4082,7 +4093,11 @@ opts:
         bne ntarnt                 ; no they arent
         lea optmsg,a0              ; "PRESS option FOR GAME OPTIONS"
         lea cfont,a1               ; Load the small regular font to a1.
+    .if BIGMENU
+        move #15,d0                ; room for a second line
+    .else
         move #15+8,d0              ; Set Y position of text.
+    .endif
         jsr centext                ; say about pressing option
 ntarnt:
         move #25,d0

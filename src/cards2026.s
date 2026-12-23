@@ -4,6 +4,7 @@ piccard2 equ $B06B00
 piccard3 equ $B29B00
 picabout equ $B4CB00
 piccredits equ $B6FB00
+picmade equ $B92B00
 orgnames:
         dc.l onam0
         dc.l onam1
