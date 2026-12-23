@@ -12,8 +12,8 @@
 | 53-58 | robotsound | k0wax (some samples from basehead) | CC0 | https://modarchive.org/module.php?168066 |
 | 59-64 | ice-breaker | Zilly Mike | CC BY | https://modarchive.org/module.php?170001 |
 
-CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ . The songs are unchanged. Licenses as listed in the "Big Mod Music
-Pack" (computermouth.itch.io, December 2023); still to be checked on the pages above before a release.
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ . The songs are unchanged. Licenses checked on the pages above
+on 2026-12-22; the songs were found through the "Big Mod Music Pack" (computermouth.itch.io, December 2023).
 The title, the bonus levels and the other games keep the original music. The game's player ignores tempo commands
 (Fxx from 20 on, every song runs at 125 bpm), so Stardust Jam plays 2.4 % slower than written, and the later part of AI Renaissance, written to slow down to 105 bpm,
 stays at full speed.

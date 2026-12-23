@@ -260,8 +260,8 @@ title screen, the bonus levels and the other games keep the original music.</p>
 {song_rows()}
 </table>
 <p>The songs are unchanged. The game's music player runs every song at one speed and ignores tempo commands, so Stardust
-Jam plays 2.4 % slower than written, and AI Renaissance does not slow down in its later part. Licenses are as listed in
-the Big Mod Music Pack; the links to each song's page are in <code>MUSIC.md</code> (<code>SONGS.txt</code> in the
+Jam plays 2.4 % slower than written, and AI Renaissance does not slow down in its later part. The licenses were checked on each
+song's Mod Archive page; the links to each song's page are in <code>MUSIC.md</code> (<code>SONGS.txt</code> in the
 patch download).</p>
 
 <h2>Keepers and stinkers</h2>
