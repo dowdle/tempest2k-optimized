@@ -10,21 +10,21 @@ Original ROM (before) this applies to (Jaguar .j64, 2,097,152 bytes, often named
   SHA-1  3828d2f953224d06b5fe7ab3644d6a75fdfe79e3
 
 Patches (use the .bps; the .ips is for patchers without BPS support):
-  tempest-2026-4MB.bps / .ips          Tempest 2026, normal game rules            -> CRC32 c11cc327
+  tempest-2026-4MB.bps / .ips          Tempest 2026, normal game rules            -> CRC32 d3677586
   tempest-2026-4MB-test.bps / .ips     test: infinite lives, level select from 99,
-                                       level map                                  -> CRC32 e0043e73
+                                       level map                                  -> CRC32 7df00efe
   t2k-plus.bps / .ips                  only the faster Tempest 2000: no new levels
                                        or songs, keeps the original name          -> CRC32 649fe8b3
 
 Patched ROMs (after):
   tempest-2026-4MB.j64          4,194,304 bytes
-    CRC32  c11cc327
-    MD5    30b944c552be9d80ff9d548a658f11f0
-    SHA-1  4e996dcf8a791ce073d4ad51d457a849536af75f
+    CRC32  d3677586
+    MD5    09c239a350d2d03c6ef4c62a3a3913fb
+    SHA-1  6ebb25aaf1aa65c021681dff45b3b90420b22e1c
   tempest-2026-4MB-test.j64     4,194,304 bytes
-    CRC32  e0043e73
-    MD5    784de9b0cac92c98c7b4e0eecea54f58
-    SHA-1  3c4449e161d42da3529049c543ee8846112d04c7
+    CRC32  7df00efe
+    MD5    0c3bdd9c66914f19b1e122d2dd9f574f
+    SHA-1  d21bde563f9387ce37b8ef5239412430ca79189f
   t2k-plus.j64                  2,097,152 bytes
     CRC32  649fe8b3
     MD5    bc3d01889576791e3be8e53df5d8eef2
@@ -63,10 +63,14 @@ What it changes
   - "About" on the game options screen (press Option on the game type screen): which levels should
     stay? Voting-card.pdf is the same question on paper. The credits are there too.
   - Test version: "level map" on the same screen shows all levels and starts the one you choose.
+  - Level names on the level select screen and on the way to the next level, in "Tempest 2026" and
+    "Tempest 2000".
   - "2026" on the title screen.
   The songs, their authors and licenses are in SONGS.txt.
 
-Tested on the MiSTer Jaguar core (dual-RAM): both 4 MB files (test set 17). t2k-plus is unchanged
+Tested on the MiSTer Jaguar core (dual-RAM): both 4 MB files of test set 17. These
+patches make set 18, which adds the level names in "Tempest 2000"; that was tested in an emulator
+(jagrun). t2k-plus is unchanged
 since the previous patches: the same code as test set 13, itself tested in an emulator (jagrun)
 after set 12 was tested on the MiSTer. Not yet tried on a real Jaguar or GameDrive.
 
