@@ -69,8 +69,7 @@ What it changes
   - "2026" on the title screen.
   The songs, their authors and licenses are in SONGS.txt.
 
-Tested in an emulator (jagrun): test set 19, which these patches make. The set before it, 18, works on
-the MiSTer Jaguar core (dual-RAM). t2k-plus is unchanged since test set 13, itself tested in an emulator
+Tested on the MiSTer Jaguar core (dual-RAM): Tempest 2026, test set 19, which these patches make. t2k-plus is unchanged since test set 13, itself tested in an emulator
 after set 12 was tested on the MiSTer. Not yet tried on a real Jaguar or GameDrive.
 
 Tempest 2000 (c) 1994 Atari Corp., by Jeff Minter (Llamasoft). Built from the source published at
