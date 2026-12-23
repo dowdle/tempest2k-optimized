@@ -31,10 +31,10 @@ The full write-up with screenshots, measurements and a testing guide is
 
 ## Getting it
 
-No ROMs are distributed here. The Releases page has **patches** (BPS and IPS) for your own dump of the original
-cartridge, with the checksums before and after: see [`PATCHES.txt`](PATCHES.txt). Apply them with
-[ROM Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) in a web browser or with
-[Flips](https://github.com/Alcaro/Flips/releases).
+No ROMs are distributed here. The [`patches`](patches) folder and the Releases page have **patches** (BPS and IPS) for
+your own dump of the original cartridge. [`PATCHES.txt`](PATCHES.txt) says which one to use, with the checksums before
+and after. Apply them with [ROM Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) in a web browser or with
+[Flips](https://github.com/Alcaro/Flips/releases). The patches contain the songs credited in [`MUSIC.md`](MUSIC.md).
 
 ## How it is built
 
