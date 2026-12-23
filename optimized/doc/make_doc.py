@@ -94,6 +94,13 @@ def time_chart():
     return '\n'.join(s)
 
 
+def song_rows():
+    """the table of MUSIC.md without the links"""
+    rows = [l.strip('| \n').split(' | ') for l in open(os.path.join(T, 'MUSIC.md')) if l.startswith('| ') and l[2].isdigit()]
+    assert len(rows) == 9
+    return '\n'.join('<tr>' + ''.join(f'<td>{c}</td>' for c in x[:4]) + '</tr>' for x in rows)
+
+
 def img(name, alt, cls='shot'):
     return f'<img class="{cls}" src="img/{name}" alt="{alt}">'
 
@@ -130,11 +137,12 @@ ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
 </style></head><body>
 
 <h1>Tempest 2026</h1>
-<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 13, December 22, 2026.</p>
-<p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the game as it
-was but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. It also adds
-a level number, the time played, even levels on the level select screen, keypad switches for the spike sound and the
-level number, and a new name on the title screen, and it fixes the bonus level rings that were almost out of reach.</p>
+<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 17, December 22, 2026.</p>
+<p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the original game
+but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. Beside it is a second
+game, "Tempest 2026", with 64 new levels and nine new songs. Smaller additions are a level number, the time played,
+even levels on the level select screen and a switch for the spike sound, and the bonus level rings that were almost
+out of reach can now be reached.</p>
 
 <figure>{img('side-by-side.png', 'Original and optimized side by side on level 59')}
 <figcaption>The same moment of level 59 with the same controller input: original at 23 fps, optimized at 30.
@@ -142,8 +150,8 @@ From the side-by-side video <code>t2k-original-vs-optimized-L59.mp4</code>.</fig
 
 <div class="stats">
 <div class="stat"><b>+51 %</b><span>frame rate in the busiest stretch of level 59 (19.5 to 29.5 fps)</span></div>
-<div class="stat"><b>0</b><span>sounds or scoring rules changed; built without switches, it is still byte for byte the retail cartridge</span></div>
-<div class="stat"><b>2 MB</b><span>the same cartridge size as in 1994, with every addition included</span></div>
+<div class="stat"><b>64 + 9</b><span>new levels and new songs in "Tempest 2026"; the original levels and music stay in "Tempest 2000"</span></div>
+<div class="stat"><b>4 MB</b><span>twice the 1994 cartridge, for the songs and pictures; <code>t2k-plus</code>, without them, is still 2 MB</span></div>
 </div>
 
 <h2>What a player notices</h2>
@@ -222,9 +230,69 @@ begun. The new keys (# and *) do not overlap the cheat keys.</p>
 <figure>{img('cheat-next.png', 'On to the next level')}<figcaption>On to level 2.</figcaption></figure>
 </div></div>
 
+<h2 class="page">Tempest 2026: the new levels</h2>
+<p>The game type screen has a fifth line. <b>Tempest 2000</b> is the original game with its own levels and music.
+<b>Tempest 2026</b> plays by the same rules on 64 new webs, each with a name and none of them from the original. After
+level 64 the shapes start again from the first, as the original's do after its last one. The bonus levels are the
+original ones. Traditional, Plus and Duel keep their levels.</p>
+<div class="four" style="grid-template-columns: 1fr 1fr 1fr">
+<figure>{img('new-02.png', 'Level 2 in play')}<figcaption>Level 2, Butterfly</figcaption></figure>
+<figure>{img('new-13.png', 'Level 13 in play')}<figcaption>Level 13, Fish</figcaption></figure>
+<figure>{img('new-27.png', 'Level 27 in play')}<figcaption>Level 27, Pyramid steps</figcaption></figure>
+<figure>{img('new-35.png', 'Level 35 in play')}<figcaption>Level 35, Light bulb</figcaption></figure>
+<figure>{img('new-45.png', 'Level 45 in play')}<figcaption>Level 45, Spade</figcaption></figure>
+<figure>{img('new-55.png', 'Level 55 in play')}<figcaption>Level 55, Invader</figcaption></figure>
+</div>
+<p>The name is shown on the level select screen and again on the way to the next level.</p>
+<div class="two" style="width: 74%">
+<figure>{img('select-name.png', 'Level select screen: LEVEL 30 SQUARE SPIRAL')}<figcaption>Choosing level 30, Square
+spiral.</figcaption></figure>
+<figure>{img('next-name.png', 'LEVEL 3 TWO above SUPERZAPPER RECHARGE')}<figcaption>Zooming in on level 3,
+Two.</figcaption></figure>
+</div>
+
+<h2 class="page">The new songs</h2>
+<p>Tempest 2026 has nine songs by artists who offer them for free use, and none is heard twice in the 64 levels. The
+title screen, the bonus levels and the other games keep the original music.</p>
+<table><tr><th>Levels</th><th>Song</th><th>Author</th><th>License</th></tr>
+{song_rows()}
+</table>
+<p>The songs are unchanged. The game's music player runs every song at one speed and ignores tempo commands, so Stardust
+Jam plays 2.4 % slower than written, and AI Renaissance does not slow down in its later part. Licenses are as listed in
+the Big Mod Music Pack; the links to each song's page are in <code>MUSIC.md</code> (<code>SONGS.txt</code> in the
+patch download).</p>
+
+<h2>Keepers and stinkers</h2>
+<p>64 levels are more than the game needs. The plan is to keep the best 32, and players decide which. Press
+<b>Option</b> on the game type screen for the game options and choose <b>about</b>: the page gives the address for
+votes, as text and as a QR code for a phone. Fire shows the credits. The voting card, <code>Voting-card.pdf</code>, is
+one page to print with all 64 levels and a keep and a drop box for each.</p>
+<div class="four" style="grid-template-columns: 1fr 1fr 1fr">
+<figure>{img('options.png', 'Game options screen with about and level map')}<figcaption>Game options in the test ROM; the
+normal ROM has no level map.</figcaption></figure>
+<figure>{img('about.png', 'About page with QR code')}<figcaption>"About": where to send your votes.</figcaption></figure>
+<figure>{img('credits.png', 'Credits page')}<figcaption>Fire: the credits.</figcaption></figure>
+</div>
+
+<h2 class="page">The level map</h2>
+<p>The test ROM can show every level at once. On the game type screen press <b>Option</b>, then choose <b>level
+map</b>. There are three cards of 32 levels: the original ones, the new levels 1 to 32 and the new levels 33 to 64.</p>
+<ul>
+<li><b>Joypad:</b> moves the frame; the name of the selected level is at the bottom. Hold a direction to keep moving.</li>
+<li><b>Past the left or right edge:</b> the next card.</li>
+<li><b>Fire:</b> starts that level at once, in Tempest 2000 or Tempest 2026, whichever it belongs to.</li>
+<li><b>Option:</b> back to the game type screen.</li>
+</ul>
+<figure style="width: 62%">{img('map-3.png', 'Level map, card 3')}<figcaption>Card 3: the second set of new levels.</figcaption></figure>
+<div class="two">
+<figure>{img('map-1.png', 'Level map, card 1')}<figcaption>Card 1: the original levels. They have no names in the game;
+these were made up for the map.</figcaption></figure>
+<figure>{img('map-2.png', 'Level map, card 2')}<figcaption>Card 2: the first set of new levels.</figcaption></figure>
+</div>
+
 <h2 class="page">The new name</h2>
-<p>The game calls itself Tempest 2026 on the title screen and on the game type screen. Anyone who prefers the original
-name and picture can build it with <code>TITLE2026=0</code>; that version is <code>t2k-plus.j64</code>. It is an unofficial version of Tempest 2000 either
+<p>The game calls itself Tempest 2026 on the title screen, and the game type screen offers it beside Tempest 2000. Anyone who
+wants only the faster original game, with its name and picture, can use <code>t2k-plus.j64</code>. It is an unofficial version of Tempest 2000 either
 way, and the Llamasoft credit and the Atari copyright lines stay as they were.</p>
 <h3>Title screen</h3>
 <div class="two" style="width: 74%">
@@ -244,13 +312,14 @@ rim.</figcaption></figure>
 <h3>Game type screen</h3>
 <div class="two" style="width: 74%">
 <figure>{img('menu-2000.png', 'Original game type screen')}<figcaption><b>Original:</b> "TEMPEST 2000"</figcaption></figure>
-<figure>{img('menu-2026.png', 'Altered game type screen')}<figcaption><b>Altered:</b> "TEMPEST 2026"</figcaption></figure>
+<figure>{img('menu-2026.png', 'Altered game type screen')}<figcaption><b>Altered:</b> "TEMPEST 2026" added</figcaption></figure>
 </div>
 
 <h2 class="page">The speed-up</h2>
 <p>All measurements come from Budfolk's jagemu in exact timing mode, which models the Jaguar's bus and was checked
 against the MiSTer's dual-RAM Jaguar core: the speed tint showed the same colors in the same places on both.
-The reference point is the busiest stretch of level 59 with the same scripted controller input.</p>
+The reference point is the busiest stretch of the original level 59 with the same scripted controller input. The figures
+are from test sets 6 to 9; the code that makes the game faster has not changed since. The new levels were not measured.</p>
 <figure>{bar_chart()}<figcaption>Each step measured on the same two seconds of level 59. The faster cartridge timing
 (gray) only works on the MiSTer and adds nothing once the code runs from RAM, so the final version leaves it out.
 </figcaption></figure>
@@ -278,7 +347,7 @@ cost. The portable fix: at power-on a small loader copies the 120 KB of code int
 Pictures, music and samples stay in the cartridge.</p>
 <ul>
 <li>The code is linked twice, once for the cartridge address and once for RAM. Every value that differs between the
-two is a reference to code; those 1,478 references are pointed at the RAM copy.</li>
+two is a reference to code; those references, about 1,500, are pointed at the RAM copy.</li>
 <li>The copy sits at <code>$C0000</code>. Filling all RAM with a marker before start-up and playing the attract mode
 and level 59 showed <code>$85000-$FFFFF</code> is never touched; nothing in the source points there either.</li>
 <li>A write watch on the copy saw no writes in attract mode and 40 seconds of play.</li>
@@ -304,7 +373,8 @@ removed the sound most associated with the slowdown. The keypad switch gives bot
 <ul>
 <li><b>Nothing moves.</b> Pictures, music and samples sit at fixed cartridge addresses right after the code, so the
 code can never change size. Every change is a hook exactly as long as the instructions it replaces, jumping to new
-code placed in the empty space at the very end of the cartridge.</li>
+code placed in the empty space at the very end of the cartridge. The new levels fill a gap left by unused pieces of old
+sounds; the songs and the pictures of the map are in the second 2 MB.</li>
 <li><b>Every change is a switch.</b> Built without switches, the result is byte for byte the retail cartridge; this
 is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce it.</li>
 </ul>
@@ -316,6 +386,9 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 <tr><td><code>EVENSEL=1</code></td><td>Even levels on the level select screen (12 bytes changed, none added)</td><td>yes</td></tr>
 <tr><td><code>PLAYTIME=1</code></td><td>Time played on the pause and Game Over screens</td><td>yes</td></tr>
 <tr><td><code>RINGFIX=1</code></td><td>Every ring of the flying bonus levels can be reached (two numbers changed)</td><td>yes</td></tr>
+<tr><td><code>NEWWEBS=1</code></td><td>The game "Tempest 2026": 64 new levels with names</td><td>yes</td></tr>
+<tr><td><code>NEWMUSIC=1</code></td><td>Nine songs for it; makes a 4 MB cartridge</td><td>yes</td></tr>
+<tr><td><code>BIGMENU=1</code></td><td>About pages; with <code>TESTROM=1</code> also the level map</td><td>yes</td></tr>
 <tr><td><code>TITLE2026=1</code></td><td>The name Tempest 2026 on the title and game type screens</td><td>yes (0 keeps "2000")</td></tr>
 <tr><td><code>SFXLIM=N</code></td><td>Spike tink at most once per N fields (65535: never)</td><td>no</td></tr>
 <tr><td><code>OVLCACHE=1</code></td><td>GPU programs reloaded from RAM copies (superseded by <code>RAMCODE</code>)</td><td>no</td></tr>
@@ -326,14 +399,14 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 </table>
 
 <h2>Testing guide</h2>
-<table><tr><th>ROM (test set 13)</th><th>For</th></tr>
-<tr><td><code>tempest-2026.j64</code></td><td>Normal play: real lives, levels unlock as in the original</td></tr>
-<tr><td><code>t2k-plus.j64</code></td><td>The same game with the original name</td></tr>
-<tr><td><code>tempest-2026-test.j64</code></td><td>Infinite lives, level select from 99 down</td></tr>
-<tr><td><code>tempest-2026-tint-test.j64</code></td><td>The same with the speed tint, for judging speed by eye</td></tr>
+<table><tr><th>ROM (test set 17)</th><th>For</th></tr>
+<tr><td><code>tempest-2026-4MB.j64</code></td><td>Normal play: real lives, levels unlock as in the original</td></tr>
+<tr><td><code>tempest-2026-4MB-test.j64</code></td><td>Infinite lives, level select from 99 down, level map</td></tr>
+<tr><td><code>t2k-plus.j64</code></td><td>Only the faster Tempest 2000, 2 MB: no new levels or songs, original name</td></tr>
 </table>
 <div style="break-inside: avoid"><h3>Reading the speed tint</h3>
-<p>The tint test ROM colors the black background by how long the last picture took. Colors are judged on dark areas;
+<p>A build without <code>NOTINT</code> colors the black background by how long the last picture took
+(<code>tempest-2026-tint-test.j64</code> of test set 13 is one; set 17 has none). Colors are judged on dark areas;
 the tint also shows through the see-through webs, so judge looks on the ROMs without it.</p>
 <div class="four">
 <figure>{img('10-meter-green-60fps-zoom.png', 'green')}<figcaption><b>Green</b>: 60 fps</figcaption></figure>
@@ -343,6 +416,11 @@ the tint also shows through the see-through webs, so judge looks on the ROMs wit
 </div></div>
 <h3>What to check</h3>
 <ul>
+<li>New levels: which are keepers and which are stinkers? Is every lane easy to see and to reach?</li>
+<li>Songs: the right one plays on each level, as loud as it should be next to the sound effects, and comes back after a
+bonus level.</li>
+<li>Level map: the level you choose starts. The map and the about pages stand still, without flicker.</li>
+<li>About: a phone reads the QR code from your TV.</li>
 <li>Level select: the LEVEL number matches the level you start on, on even levels too.</li>
 <li>Time played: it does not move while paused, agrees with a watch over a long game, and is readable on your TV.</li>
 <li>Title screen: the 2026 looks clean on your screen. A Key still works.</li>
@@ -356,8 +434,8 @@ the tint also shows through the see-through webs, so judge looks on the ROMs wit
 <li>Longer games of Traditional, Plus and Duel, and a long attract mode: the modes start, play and pause correctly in
 the emulator, but only a few seconds of each were checked.</li>
 </ul>
-<div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block and start on the GameDrive, the MiSTer and
-BigPEmu. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
+<div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block, made to start on the GameDrive, the MiSTer and
+BigPEmu. Both 4 MB ROMs of test set 17 were tried on the MiSTer; the GameDrive is still to be tested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
 on cartridge speed, so it should help on a real Jaguar with the GameDrive as much as on the MiSTer; that test is
 next.</div>
 
@@ -391,7 +469,8 @@ best confirmation.</p>
 <p>Tempest 2000 by Jeff Minter (Llamasoft), published by Atari in 1994; Tempest by Dave Theurer, Atari 1981.
 Cleaned-up source and build by mwenge (<code>github.com/mwenge/tempest2k</code>). Bus, cartridge and blitter
 measurements, the jagemu emulator and the jagasm/jaglink/jagcart/jagrun tools from Budfolk's Atari Jaguar Almanac
-(<code>atari-jaguar.com</code>), used under CC BY 4.0. Hardware testing on a MiSTer FPGA (dual-RAM Jaguar core).</p>
+(<code>atari-jaguar.com</code>), used under CC BY 4.0. Songs in Tempest 2026 by Drozerix, Zilly Mike, potajoe, Mark
+Knight and k0wax, those marked CC BY under <code>creativecommons.org/licenses/by/4.0</code>. Hardware testing on a MiSTer FPGA (dual-RAM Jaguar core).</p>
 </body></html>
 '''
 out = os.path.join(D, 't2k-optimized.html')
