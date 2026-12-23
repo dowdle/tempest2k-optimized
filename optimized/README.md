@@ -57,7 +57,7 @@ Two rules kept the game intact:
 | `RINGFIX=1` | height limit of the flying bonus levels 120 instead of 40, so every ring can be reached (two numbers) | yes |
 | `NEWWEBS=1` | a second Tempest 2000 with 64 new level shapes and level names, "tempest 2026", as a fifth line on the game type screen; the original shapes stay in "tempest 2000". Needs `RAMCODE=1`. Wipes leftovers the game never reads: 39 KB free (`src/webs2026.s`, written by `tools/webs2026.py --asm`) | yes (not `t2k-plus`) |
 | `NEWMUSIC=1` | nine new songs in Tempest 2026 (`MUSIC.md`), makes a 4 MB cartridge; needs `NEWWEBS=1` (`src/music2026.s`, written by `tools/music2026.py --asm`) | yes (not `t2k-plus`) |
-| `BIGMENU=1` | "about" (feedback address with QR code, credits) on the game options screen, with `TESTROM=1` also "level map": three cards of 32 levels, fire starts one; needs `NEWMUSIC=1` (pictures and voting card written by `tools/cards2026.py`) | yes (not `t2k-plus`) |
+| `BIGMENU=1` | level names in Tempest 2000 too; "about" (feedback address with QR code, credits) on the game options screen, with `TESTROM=1` also "level map": three cards of 32 levels, fire starts one; needs `NEWMUSIC=1` (pictures and voting card written by `tools/cards2026.py`) | yes (not `t2k-plus`) |
 | `TITLE2026=1` | the name Tempest 2026: redrawn title picture and the game type screen. Set by `build-rom.sh` in every build with switches; `-dTITLE2026=0` keeps the original name | yes |
 | `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
 | `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |

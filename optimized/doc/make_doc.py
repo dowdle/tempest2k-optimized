@@ -137,7 +137,7 @@ ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
 </style></head><body>
 
 <h1>Tempest 2026</h1>
-<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 17, December 22, 2026.</p>
+<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 18, December 22, 2026.</p>
 <p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the original game
 but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. Beside it is a second
 game, "Tempest 2026", with 64 new levels and nine new songs. Smaller additions are a level number, the time played,
@@ -168,7 +168,7 @@ still the game's reset to the title screen.</p>
 <figure>{img('level-tokens.png', 'Level 1 in play with the level number above the bonus tokens')}
 <figcaption>Level number in the top right corner, above two bonus tokens.</figcaption></figure>
 <figure>{img('select-level.png', 'Level select screen showing LEVEL 17 above the bonus')}
-<figcaption>"LEVEL 17" above "92800 BONUS" on the level select screen.</figcaption></figure>
+<figcaption>Number and name of the level above "92800 BONUS" on the level select screen.</figcaption></figure>
 </div>
 
 <div style="break-inside: avoid"><h3>Every level, even ones too</h3>
@@ -243,7 +243,9 @@ original ones. Traditional, Plus and Duel keep their levels.</p>
 <figure>{img('new-45.png', 'Level 45 in play')}<figcaption>Level 45, Spade</figcaption></figure>
 <figure>{img('new-55.png', 'Level 55 in play')}<figcaption>Level 55, Invader</figcaption></figure>
 </div>
-<p>The name is shown on the level select screen and again on the way to the next level.</p>
+<p>The name is shown on the level select screen and again on the way to the next level. Tempest 2000 shows names for its
+32 original levels in the same places. Most of those come from comments in the game's source, such as "kiss of death"
+and "giraffe's neck"; the rest were added. Traditional, Plus and Duel show no names.</p>
 <div class="two" style="width: 74%">
 <figure>{img('select-name.png', 'Level select screen: LEVEL 30 SQUARE SPIRAL')}<figcaption>Choosing level 30, Square
 spiral.</figcaption></figure>
@@ -285,8 +287,8 @@ map</b>. There are three cards of 32 levels: the original ones, the new levels 1
 </ul>
 <figure style="width: 62%">{img('map-3.png', 'Level map, card 3')}<figcaption>Card 3: the second set of new levels.</figcaption></figure>
 <div class="two">
-<figure>{img('map-1.png', 'Level map, card 1')}<figcaption>Card 1: the original levels. They have no names in the game;
-these were made up for the map.</figcaption></figure>
+<figure>{img('map-1.png', 'Level map, card 1')}<figcaption>Card 1: the original levels. Their names are now
+shown in Tempest 2000 too.</figcaption></figure>
 <figure>{img('map-2.png', 'Level map, card 2')}<figcaption>Card 2: the first set of new levels.</figcaption></figure>
 </div>
 
@@ -388,7 +390,7 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 <tr><td><code>RINGFIX=1</code></td><td>Every ring of the flying bonus levels can be reached (two numbers changed)</td><td>yes</td></tr>
 <tr><td><code>NEWWEBS=1</code></td><td>The game "Tempest 2026": 64 new levels with names</td><td>yes</td></tr>
 <tr><td><code>NEWMUSIC=1</code></td><td>Nine songs for it; makes a 4 MB cartridge</td><td>yes</td></tr>
-<tr><td><code>BIGMENU=1</code></td><td>About pages; with <code>TESTROM=1</code> also the level map</td><td>yes</td></tr>
+<tr><td><code>BIGMENU=1</code></td><td>About pages, level names in Tempest 2000; with <code>TESTROM=1</code> also the level map</td><td>yes</td></tr>
 <tr><td><code>TITLE2026=1</code></td><td>The name Tempest 2026 on the title and game type screens</td><td>yes (0 keeps "2000")</td></tr>
 <tr><td><code>SFXLIM=N</code></td><td>Spike tink at most once per N fields (65535: never)</td><td>no</td></tr>
 <tr><td><code>OVLCACHE=1</code></td><td>GPU programs reloaded from RAM copies (superseded by <code>RAMCODE</code>)</td><td>no</td></tr>
@@ -399,14 +401,14 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 </table>
 
 <h2>Testing guide</h2>
-<table><tr><th>ROM (test set 17)</th><th>For</th></tr>
+<table><tr><th>ROM (test set 18)</th><th>For</th></tr>
 <tr><td><code>tempest-2026-4MB.j64</code></td><td>Normal play: real lives, levels unlock as in the original</td></tr>
 <tr><td><code>tempest-2026-4MB-test.j64</code></td><td>Infinite lives, level select from 99 down, level map</td></tr>
 <tr><td><code>t2k-plus.j64</code></td><td>Only the faster Tempest 2000, 2 MB: no new levels or songs, original name</td></tr>
 </table>
 <div style="break-inside: avoid"><h3>Reading the speed tint</h3>
 <p>A build without <code>NOTINT</code> colors the black background by how long the last picture took
-(<code>tempest-2026-tint-test.j64</code> of test set 13 is one; set 17 has none). Colors are judged on dark areas;
+(<code>tempest-2026-tint-test.j64</code> of test set 13 is one; set 18 has none). Colors are judged on dark areas;
 the tint also shows through the see-through webs, so judge looks on the ROMs without it.</p>
 <div class="four">
 <figure>{img('10-meter-green-60fps-zoom.png', 'green')}<figcaption><b>Green</b>: 60 fps</figcaption></figure>
@@ -435,7 +437,7 @@ bonus level.</li>
 the emulator, but only a few seconds of each were checked.</li>
 </ul>
 <div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block, made to start on the GameDrive, the MiSTer and
-BigPEmu. Both 4 MB ROMs of test set 17 were tried on the MiSTer; the GameDrive is still to be tested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
+BigPEmu. Both 4 MB ROMs of test set 17 were tried on the MiSTer; set 18 differs only in the names in Tempest 2000. The GameDrive is still to be tested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
 on cartridge speed, so it should help on a real Jaguar with the GameDrive as much as on the MiSTer; that test is
 next.</div>
 

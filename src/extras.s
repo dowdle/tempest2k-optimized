@@ -757,6 +757,7 @@ earlyack:
         .extern weband
         .extern cweb
         .extern webnames
+        .extern t2k
         .extern gpuwait
         .even
 menudef:move #3,selected           ; tempest 2026
@@ -781,14 +782,17 @@ setbase:move #$10,webbase
         move #$3f,weband           ; 64 levels before they repeat
         rts
 ; the level's name in lower case (the font's other color), from the end of the text at a0;
-; nothing in the other games. Changes d0, a0, a1.
+; nothing in the other games (without BIGMENU also not in tempest 2000). Changes d0, a0, a1.
     .if BIGMENU
 addname:tst newlev
         bne adnew
-        tst mapon                  ; the original levels have names only on the map
+        tst mapon
+        bne adorg
+        tst t2k                    ; no names in traditional, plus and duel
         beq pgx
-        move cweb,d0
-        lea orgnames,a1
+adorg:  move cweb,d0
+        and #$1f,d0
+        lea orgnames,a1            ; the 32 levels of tempest 2000
         bra adget
 adnew:
     .else
@@ -807,8 +811,16 @@ anloop: move.b (a1)+,(a0)+
         rts
 ; the end of drawmsg: with "superzapper recharge", while the next web comes closer, its number and name
 msgname:jsr gpuwait
+    .if BIGMENU
+        tst newlev
+        bne mnm2
+        tst t2k                    ; tempest 2000 and 2026 only
+        beq pgx
+mnm2:
+    .else
         tst newlev
         beq pgx
+    .endif
         cmp.l #wmes2,msg
         bne pgx
         tst msgtim1

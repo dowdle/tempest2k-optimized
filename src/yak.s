@@ -492,6 +492,7 @@ BIGMENU equ 0                          ; BIGMENU=1: about pages, in test ROMs al
     .endif
     .if BIGMENU
         .globl attract
+        .globl t2k
         .globl thang
         .globl optionscreen
         .globl opling
