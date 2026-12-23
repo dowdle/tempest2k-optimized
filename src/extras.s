@@ -62,6 +62,10 @@ EARLYACK equ 0
 RAMCODE equ 0
     .endif
 
+    .if ^^defined MAKER
+    .else
+MAKER equ 0                            ; MAKER=1: level maker and the camera "tempest 3026" (maker.s), needs BIGMENU
+    .endif
     .if ^^defined NEWMUSIC
     .else
 NEWMUSIC equ 0                         ; NEWMUSIC=1: new songs in Tempest 2026
@@ -203,7 +207,11 @@ rbcopy: move.l (a0)+,(a1)+
         dbra d0,rbcopy
     .if NEWWEBS
         lea $90000,a0              ; the RAM of the 112 webs, cleared as the game does with its own
+    .if MAKER
+        move #($AD000-$90000)/4-1,d0
+    .else
         move #($AB800-$90000)/4-1,d0
+    .endif
 rbclr:  clr.l (a0)+
         dbra d0,rbclr
     .endif
@@ -215,6 +223,13 @@ rbclr:  clr.l (a0)+
         clr mapon
         clr mapreq
         clr mapgam
+    .endif
+    .if MAKER
+        lea camrs,a0
+        lea CAMRAM,a1
+        move #(camre-camrs)/4,d0    ; one more: the size may not be a multiple of 4
+rbcam:  move.l (a0)+,(a1)+
+        dbra d0,rbcam
     .endif
         jmp Init                   ; rebased: Init in RAM
     .endif
@@ -556,6 +571,14 @@ overclr:
         tst mapgam
         beq ochi
         clr mapgam
+    .if MAKER
+        tst mkback                 ; back to the level maker, without the title screens
+        beq ocnomk
+        clr mkback
+        move #1,mkret
+        move #1,misstit
+ocnomk:
+    .endif
         rts                        ; practice: no high score, no Key
 ochi:
     .endif
@@ -775,7 +798,18 @@ earlyack:
         .extern t2k
         .extern gpuwait
         .even
-menudef:move #3,selected           ; tempest 2026
+menudef:
+    .if MAKER
+        clr.l camang               ; and camrot: the last game's camera
+        clr mkback
+        tst mkret                  ; after a game from the level maker
+        beq mdnorm
+        clr mkret
+        addq.l #4,a7
+        jmp maker
+mdnorm:
+    .endif
+        move #3,selected           ; tempest 2026
         rts
 pickgame:
         clr newlev
@@ -803,6 +837,18 @@ setbase:move #$10,webbase
         move #$1f,weband
         tst newlev
         beq pgx
+    .if MAKER
+        cmp #3,newlev
+        bcs sbnomk
+        move #MKFIRST,webbase      ; my levels
+        move #3,weband
+        cmp #3,newlev
+        beq pgx
+        move #MKFIRST+4,webbase    ; the one in the level maker
+        clr weband
+        rts
+sbnomk:
+    .endif
         move #$30,webbase
     .if BIGMENU
         cmp #2,newlev              ; two games of 32 levels
@@ -825,7 +871,12 @@ adorg:  move cweb,d0
         and #$1f,d0
         lea orgnames,a1            ; the 32 levels of tempest 2000
         bra adget
-adnew:  bsr newnum
+adnew:
+    .if MAKER
+        cmp #3,newlev
+        bcc mkname
+    .endif
+        bsr newnum
     .else
 addname:tst newlev
         beq pgx
@@ -842,7 +893,16 @@ anloop: move.b (a1)+,(a0)+
         rts
     .if BIGMENU
 ; the current level's place among the 64 new ones, in d0
-newnum: move cweb,d0
+newnum:
+    .if MAKER
+        cmp #3,newlev              ; a made level: its number chooses the song
+        bcs nnmk
+        bsr mkcode
+        and #$3f,d0
+        rts
+nnmk:
+    .endif
+        move cweb,d0
         and #$1f,d0
         cmp #2,newlev
         bne pgx
@@ -877,7 +937,11 @@ optrow0:move #4,d7                 ; up to five lines, the first at y 100, 30 ap
         bne pgx
         move #96,d5                ; five lines: from 96, 26 apart
     .if BIGMENU
+    .if MAKER
+        bsr six
+    .else
         cmp.l #option1n,the_option
+    .endif
         bne pgx
         moveq #5,d7                ; six lines: from 94, 22 apart
         move #94,d5
@@ -888,6 +952,12 @@ tight:  cmp.l #option1n,the_option ; eq for the screens with up to five lines
         beq tight2
         cmp.l #optram,the_option
 tight2: rts
+    .if MAKER
+six:    cmp.l #option1n,the_option ; eq for the screens with up to six lines
+        beq tight2
+        cmp.l #optram,the_option
+        rts
+    .endif
     .endif
 optstep:add #30,d5
     .if BIGMENU
@@ -898,7 +968,11 @@ optstep:add #30,d5
         bne ostep2
         sub #4,d5
     .if BIGMENU
+    .if MAKER
+        bsr six
+    .else
         cmp.l #option1n,the_option
+    .endif
         bne ostep2
         subq #4,d5
     .endif
@@ -913,12 +987,17 @@ selrow: cmp.l #option1n,the_option
         move #26,d0
         jsr centext
         movem.l (a7)+,d0-d7/a0-a6
-        mulu #22,d7
+selro3: mulu #22,d7
         add #99,d7
         rts
 maphint:dc.b "PRESS pause FOR LEVEL MAP",0
         .even
-selro2: bsr tight
+selro2:
+    .if MAKER
+        bsr six
+        beq selro3
+    .endif
+        bsr tight
     .else
 selrow: cmp.l #option1n,the_option ; the pyramid beside the selected line
     .endif
@@ -1004,7 +1083,11 @@ modbase equ $8d6800                    ; as in yak.s
         .globl  mapzoom
         .extern t2k_max
         .globl  optpau
+    .if MAKER
+OPTNEW  equ 5
+    .else
 OPTNEW  equ 4                  ; lines before "controller type"
+    .endif
 setopt2:tst mapreq                 ; pause was pressed: straight to the map
         beq so2go
         clr mapreq
@@ -1019,11 +1102,17 @@ so2cp:  move.l (a0)+,(a1)+
         move #OPTNEW-1,selectable
         rts
 opt2tab:dc.l o2t1,o2t2,o2s1,o2s2,o2sab
+    .if MAKER
+        dc.l o2smap,o2smak,0,0
+o2smak: dc.b "level maker",0
+        .even
+    .else
         dc.l o2smap,0,0,0
+    .endif
 o2sab:  dc.b "about",0
 o2smap: dc.b "level map",0
         .even
-sopt2n: move.l #o2s3,optram+24 ; rotary controllers are enabled: their line too
+sopt2n: move.l #o2s3,OPTNEW*4+optram+8 ; rotary controllers are enabled: their line too
         move #OPTNEW,selectable
         rts
 ; on the game type screen, every field: ne if option or pause is pressed
@@ -1039,6 +1128,10 @@ nxtopt: cmp #OPTNEW,d0
         addq #4,a7
         cmp #3,d0
         beq levmap
+    .if MAKER
+        cmp #4,d0
+        beq maker
+    .endif
 ; the about pages
         move.l #picabout,aboutpic
         bsr aboutscr
@@ -1282,6 +1375,9 @@ mapzoom:move.l #zoomto,routine
         move.l #gooff,routine      ; as if fire was pressed there
         rts
         .include "cards2026.s"
+    .if MAKER
+        .include "maker.s"
+    .endif
     .endif
     .if BIGMENU
 option1n: dc.l o1t1,o1t2,o1s1,o1s2,o1s3n,o1s5n,o1s6n,o1s4,0

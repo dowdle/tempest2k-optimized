@@ -254,6 +254,9 @@ def asm(names, first=1):
     return '\n'.join(out)
 
 
+MAKERWEBS = ['    .if ^^defined MAKER', '    .else', 'MAKER equ 0', '    .endif', '    .if MAKER', '        dc.l $AC000,$AC0A0,$AC140,$AC1E0,$AC280    ; mkraw in maker.s: the webs of the level maker', '    .endif']
+
+
 def write_asm():
     assert len(set(LEVELS)) == 32 and not DROPPED & set(LEVELS) and {n for n, _, _ in SHAPES} == DROPPED | set(LEVELS)
     assert len(set(LEVELS2)) == 32 and not DROPPED2 & set(LEVELS2) and {n for n, _, _ in SHAPES2} == DROPPED2 | set(LEVELS2)
@@ -264,7 +267,7 @@ def write_asm():
     slots = [f'web{n}' for n in SLOTS] + [f'webn{i}' for i in range(1, 65)]; used = sorted(set(SLOTS))
     names = [n.lower() for n in LEVELS + LEVELS2]; size = words * 2 + 4 * 113 + 4 * 64 + sum(len(n) + 1 for n in names); size += size & 1; rest = GAPSIZE - size
     out = [f'        .extern web{n}' for n in used] + ['        .globl webs26', '        .globl webnames', 'webs26top:', body, '; the webs by slot: 0 Traditional and Plus, 16 Tempest 2000, 48 Tempest 2026', 'webs26:']
-    out += ['        dc.l ' + ','.join(slots[i:i+8]) for i in range(0, 112, 8)] + ['        dc.l 0', 'webnames:'] + [f'        dc.l wnam{i}' for i in range(1, 65)]
+    out += ['        dc.l ' + ','.join(slots[i:i+8]) for i in range(0, 112, 8)] + MAKERWEBS + ['        dc.l 0', 'webnames:'] + [f'        dc.l wnam{i}' for i in range(1, 65)]
     out += [f'wnam{i}:  dc.b "{n}",0' for i, n in enumerate(names, 1)] + ['        .even',
             f'webs26end:', f'        dcb.b {GAPSIZE}-(webs26end-webs26top),$ff    ; free: nothing reads it', '']
     d = os.path.join(HERE, '../../src/')

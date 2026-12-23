@@ -527,6 +527,72 @@ BIGMENU equ 0                          ; BIGMENU=1: tempest 2026 as two games, a
         .globl t2k_max
         .extern mapzoom
     .endif
+    .if ^^defined MAKER
+    .else
+MAKER equ 0                            ; MAKER=1: level maker and the camera "tempest 3026" (maker.s), needs BIGMENU
+    .endif
+    .if MAKER
+        .globl extrude
+        .globl vadd
+        .globl vertex_ptr
+        .globl connect_ptr
+        .globl web_otab
+        .globl web_ptab
+        .globl web_max
+        .globl web_firstseg
+        .globl web_x
+        .globl web_z
+        .globl connect
+        .globl fade
+        .globl clvp
+        .globl initobjects
+        .globl setweb
+        .globl vp_x
+        .globl vp_y
+        .globl tblock
+        .globl _web
+        .globl _claw
+        .globl draw_objects
+        .globl e_attract
+        .globl selbutt
+        .globl draw
+        .globl draw_vxc
+        .globl changex
+        .globl draw_fw
+        .globl moveclaw
+        .globl rotate_web
+        .globl voe
+        .globl o3t1
+        .globl o3t2
+        .globl o3s10
+        .globl o3s20
+        .globl o3s3
+        .globl bfont
+        .globl sf_on
+        .globl eepromsave
+        .globl l_solidweb
+        .globl l_soltarg
+        .globl blanka
+        .globl tunrun
+        .globl m7run
+        .globl vicrun
+        .globl misstit
+        .globl webcol
+        .globl draw_z
+        .globl dsclaw2
+        .globl nutargg
+        .globl afont
+        .extern mkboot
+        .extern camupd
+        .extern camweb
+        .extern camobj
+        .extern camsol
+        .extern cambolt
+        .extern setopt3
+        .extern dcc3n
+        .extern optcam
+        .extern mkclear
+    .endif
     .if ^^defined NEWMUSIC
     .else
 NEWMUSIC equ 0                         ; NEWMUSIC=1: new songs in Tempest 2026 (music2026.s), needs NEWWEBS and a 4 MB cartridge
@@ -1668,7 +1734,11 @@ crset:  move (a0)+,(a1)+           ; copy var defaults to ram
         dbra d0,crset
     
         jsr spall                  ; (makesure PAL bit is set)
+    .if MAKER
+        jsr mkclear                ; the same, and the kept levels
+    .else
         jsr eepromsave             ; Save the defaults back to eeprom
+    .endif
         lea hscom1,a0              ; and expand both score tables
         jsr xscoretab              ; Initialize the high score table
         jsr xkeys                  ; Load the default player keys
@@ -3712,8 +3782,15 @@ nxtsl:  cmp #2,d0                  ; Did they select 'Controller TYpe'?
 ; *******************************************************************
 dispop: bsr fade                   ; going to do option on top of a displayed Web
         bsr sopt3                  ; Set up the option messages in option3.
+    .if MAKER
+        jsr setopt3                ; one more line (same size)
+        nop
+        nop
+        move #3,selectable
+    .else
         move.l #option3,the_option   ; Store it in the_option.
         move #2,selectable
+    .endif
         clr selected               ; selector is set up...
         move #1,tblock
     
@@ -3748,7 +3825,11 @@ vop11:  cmp #1,d0
         bne dcc3
         bchg.b #1,sysflags         ; Toggle skinny/fat vectors.
         bra voe
+    .if MAKER
+dcc3:   jsr dcc3n                  ; the camera, or save the choice
+    .else
 dcc3:   jsr eepromsave             ; Save the choice in settings.
+    .endif
         bsr fade                   ; Do a meltovision transition.
         move (a7)+,cweb            ; Restore stashed values from the stack.
         bra optionscreen           ; Go back to the game type selection screen.
@@ -3774,12 +3855,20 @@ sopt3:
         btst.b #0,sysflags         ; Check if interlace is enabled.
         beq dweeb1                 ; If it's not fine.
         move.l #o3s11,d0           ; Set d0 to 'no interlace'.
+    .if MAKER
+dweeb1: move.l d0,optcam+8
+    .else
 dweeb1: move.l d0,option3+8        ; Store the result in option3.
+    .endif
         move.l #o3s20,d0           ; Set d0 to 'fat vectors'
         btst.b #1,sysflags         ; Fat Vectors enabled?
         beq dweeb2
         move.l #o3s21,d0           ; Set d0 to 'skinny vectors'.
+    .if MAKER
+dweeb2: move.l d0,optcam+12
+    .else
 dweeb2: move.l d0,option3+12       ; Store the result in option3.
+    .endif
         rts
     
 ; *******************************************************************
@@ -10043,7 +10132,11 @@ mclaws: move d7,-(a7)              ; Stash some values in the stack so we can re
 ; *******************************************************************
 make_webs:
     .if NEWWEBS
+    .if MAKER
+        jsr mkboot                 ; the same, and the webs of the level maker (same size)
+    .else
         lea webs26,a6
+    .endif
     .else
         lea raw_webs,a6            ; Point a6 at our list of web data structures, e.g. web1, web2 etc.
     .endif
@@ -16960,7 +17053,11 @@ dostarf: move.l #3,gpu_mode        ; mode 3 is starfield1 in llama.gas
         jsr gpurun                 ; do gpu routine
         jsr gpuwait                ; Wait until its finished.
     
+    .if MAKER
+gwb:    jsr camupd                 ; the same, and the camera's angle for this picture
+    .else
 gwb:    move.l vp_x,d3
+    .endif
         move.l vp_y,d4
         move.l vp_z,d5
     
@@ -16972,7 +17069,11 @@ solweb: move #120,d0
         beq vweb
         cmp #1,webcol              ; our 'transparent' webs...
         beq vweb
+    .if MAKER
+        jsr camweb                 ; the web, or its turned copy (same size)
+    .else
         lea _web,a6                ; draw a solid poly Web
+    .endif
         tst 34(a6)
         beq n_wb
         lea in_buf,a0              ; Point our GPU RAM input buffer at a0.
@@ -17012,7 +17113,11 @@ vweb:   tst t2k                    ; Are we playing Tempest 2000?
         bsr swebpsych
     
 gvweb:  move.l #2,gpu_mode         ; Select 'vect3d' in llama.gas. Mode 2 is do-the-vectors-in-3d-thang
+    .if MAKER
+        jsr camweb                 ; the web, or its turned copy (same size)
+    .else
         lea _web,a6
+    .endif
         tst 34(a6)
         beq n_wb
         bsr drawweb                ; draw th' Web
@@ -17073,8 +17178,12 @@ no_unlink:
         bra apal                   ; Jump to the draw call.
 notpxl: asl #2,d0                  ; Multiply the val in d0 by 4.
         move.l 0(a0,d0.w),a0       ; Use it as an index into draw_vex.
+    .if MAKER
+apal:   jsr camobj                 ; the same with a turned copy (same size)
+    .else
 apal:   move.l 60(a6),-(a7)        ; Store the index of next object in a7.
         jsr (a0)                   ; But first call the routine in draw_vex.
+    .endif
         jsr gpuwait                ; Wait for the GPU to finish.
 nxt_o:  clr locked                 ; Clear 'locked' just in case.
 nxt_ob: move.l (a7)+,a6            ; Put the index of next object back in a6.
@@ -17160,7 +17269,11 @@ gp1smart:
         and.l #$ff,d0              ; Keep it between 0 and 255
         or #$01,d0
         move.l d0,(a0)+            ; Add it to our GPU RAM input buffer.
+    .if MAKER
+        jsr cambolt                ; the same, and turns both ends (same size)
+    .else
         move.l #bovine,a0          ; Load the GPU module in ox.gas.
+    .endif
         jsr gpurun                 ; Run the selected GPU module.
         jsr gpuwait                ; Wait for the GPU to finish.
     
@@ -17191,7 +17304,11 @@ gp1smart:
         and.l #$ff,d0              ; Keep it between 0 and 255
         or #$01,d0
         move.l d0,(a0)+            ; Add it to our GPU RAM input buffer.
+    .if MAKER
+        jsr cambolt                ; the same, and turns both ends (same size)
+    .else
         move.l #bovine,a0          ; Load the GPU module in ox.gas.
+    .endif
         jsr gpurun                 ; Run the selected GPU module.
         jsr gpuwait                ; Wait for the GPU to finish.
     
@@ -17469,9 +17586,13 @@ drawpolyos:
 dpoloop:
         cmp.l #-1,a0
         beq rrts                   ; End of list was reached
+    .if MAKER
+        jsr camsol                 ; the same with a turned copy (same size)
+    .else
         move.l (a0),a6             ; Get the index to 'solids'
         move.l (a6),d0             ; Store it in d0.
         move.l a0,-(a7)            ; Stash our current position in the list.
+    .endif
         bsr podraw                 ; Go do object type draw
         jsr gpuwait                ; wait for gpu
         move.l (a7)+,a0            ; Get our current position in the list

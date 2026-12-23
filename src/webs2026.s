@@ -499,6 +499,13 @@ webs26:
         dc.l webn41,webn42,webn43,webn44,webn45,webn46,webn47,webn48
         dc.l webn49,webn50,webn51,webn52,webn53,webn54,webn55,webn56
         dc.l webn57,webn58,webn59,webn60,webn61,webn62,webn63,webn64
+    .if ^^defined MAKER
+    .else
+MAKER equ 0
+    .endif
+    .if MAKER
+        dc.l $AC000,$AC0A0,$AC140,$AC1E0,$AC280    ; mkraw in maker.s: the webs of the level maker
+    .endif
         dc.l 0
 webnames:
         dc.l wnam1
