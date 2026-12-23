@@ -137,10 +137,10 @@ ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
 </style></head><body>
 
 <h1>Tempest 2026</h1>
-<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 19, December 22, 2026.</p>
+<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 20, December 23, 2026.</p>
 <p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the original game
 but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. Beside it are two more
-games, "Tempest 2026 A" and "Tempest 2026 B", with 64 new levels and nine new songs, and a map to try any level. There are smaller additions
+games, "Tempest 2026 A" and "Tempest 2026 B", with 64 new levels and nine new songs, a map to try any level, a level maker, and a camera that turns with the claw. There are smaller additions
 too, and every bonus level ring can now be reached.</p>
 
 <figure>{img('side-by-side.png', 'Original and optimized side by side on level 59')}
@@ -295,6 +295,49 @@ shown in Tempest 2000 too.</figcaption></figure>
 <figure>{img('map-2.png', 'Level map, card 2')}<figcaption>Card 2: Tempest 2026 A.</figcaption></figure>
 </div>
 
+<h2 class="page">The level maker</h2>
+<p>Press <b>Option</b> on the game type screen and choose <b>level maker</b>. It makes one new level at a time, shows it
+turning slowly, and lets you play it. Four levels can be kept; they stay in the cartridge's memory after power off.</p>
+<table><tr><th style="width: 22%">Button</th><th>What it does</th></tr>
+<tr><td><b>A</b></td><td>Makes a new level</td></tr>
+<tr><td><b>B</b></td><td>Plays it</td></tr>
+<tr><td><b>C</b></td><td>Keeps it, or removes it if it is already kept</td></tr>
+<tr><td><b>Left, Right</b></td><td>Look through the kept levels</td></tr>
+<tr><td><b>Pause</b></td><td>Plays the kept levels one after the other</td></tr>
+<tr><td><b>0 to 9</b></td><td>Type a five-digit code</td></tr>
+<tr><td><b>Option</b></td><td>Back</td></tr>
+</table>
+<p>Every level has a code, and the same code makes the same level on every Jaguar, so a good one can be passed on as five
+digits. The codes go from 00001 to 65535; type all five digits, 00033 for 33. About 2 codes in 100 have no level, and the
+screen says so. Most levels appear in a fraction of a second, a few take up to a second and a half.</p>
+<p>These games are practice, like those from the level map: no high score, no Key, no levels unlocked. After Game Over
+the level maker comes back. "Clear cartridge memory" in the game removes the four kept levels as well.</p>
+<div class="four" style="grid-template-columns: 1fr 1fr 1fr">
+<figure>{img('maker.png', 'Level maker screen with code 12345')}<figcaption>The level maker, just after keeping code
+12345.</figcaption></figure>
+<figure>{img('made-12345.png', 'The level of code 12345 in play')}<figcaption>Code 12345 in play.</figcaption></figure>
+<figure>{img('made-40306.png', 'The level of code 40306 in play')}<figcaption>Code 40306 in play.</figcaption></figure>
+</div>
+
+<h2 class="page">The camera "Tempest 3026"</h2>
+<p>With this camera the claw stays level at the bottom of the screen and the web turns around it. A player on Discord asked
+for it. Press <b>Option</b> on the game type screen, choose <b>display setup</b>, and switch the third line from "normal
+camera" to "tempest 3026". It starts switched off, and the setting is saved.</p>
+<div class="four" style="grid-template-columns: 1fr 1fr 1fr">
+<figure>{img('display-setup.png', 'Display setup with the line tempest 3026')}<figcaption>Display setup, third
+line.</figcaption></figure>
+<figure>{img('cam-normal.png', 'Level 5, normal camera')}<figcaption>Level 5, normal camera.</figcaption></figure>
+<figure>{img('cam-3026.png', 'Level 5, camera Tempest 3026')}<figcaption>The same moment with Tempest
+3026.</figcaption></figure>
+</div>
+<ul>
+<li>It works in all one-player games, on made levels too. Games for two players and the bonus levels keep the normal
+view.</li>
+<li>It costs some speed: about 2 thousandths of a second per picture. Where a level only just reaches a frame rate, it
+drops to the next step: one level measured went from 29 to 21 frames per second, another stayed at 20. With the normal
+camera the speed is unchanged.</li>
+</ul>
+
 <h2 class="page">The new name</h2>
 <p>The game calls itself Tempest 2026 on the title screen, and the game type screen offers it, as A and B, beside Tempest 2000. Anyone who
 wants only the faster original game, with its name and picture, can use <code>t2k-plus.j64</code>. It is an unofficial version of Tempest 2000 either
@@ -394,6 +437,7 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 <tr><td><code>NEWWEBS=1</code></td><td>The new games: 64 new levels with names</td><td>yes</td></tr>
 <tr><td><code>NEWMUSIC=1</code></td><td>Nine songs for it; makes a 4 MB cartridge</td><td>yes</td></tr>
 <tr><td><code>BIGMENU=1</code></td><td>Tempest 2026 as two games, A and B; level map; about pages; level names in Tempest 2000</td><td>yes</td></tr>
+<tr><td><code>MAKER=1</code></td><td>The level maker, and the camera "Tempest 3026"</td><td>yes</td></tr>
 <tr><td><code>TITLE2026=1</code></td><td>The name Tempest 2026 on the title and game type screens</td><td>yes (0 keeps "2000")</td></tr>
 <tr><td><code>SFXLIM=N</code></td><td>Spike tink at most once per N fields (65535: never)</td><td>no</td></tr>
 <tr><td><code>OVLCACHE=1</code></td><td>GPU programs reloaded from RAM copies (superseded by <code>RAMCODE</code>)</td><td>no</td></tr>
@@ -404,14 +448,14 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 </table>
 
 <h2>Testing guide</h2>
-<table><tr><th>ROM (test set 19)</th><th>For</th></tr>
+<table><tr><th>ROM (test set 20)</th><th>For</th></tr>
 <tr><td><code>tempest-2026-4MB.j64</code></td><td>Normal play: real lives, levels unlock as in the original, level map for practice</td></tr>
-<tr><td><code>tempest-2026-4MB-test.j64</code></td><td>Infinite lives, level select from 99 down</td></tr>
+<tr><td><code>tempest-2026-4MB-test.j64</code></td><td>Infinite lives, level select from 99 down (so it never reaches Game Over)</td></tr>
 <tr><td><code>t2k-plus.j64</code></td><td>Only the faster Tempest 2000, 2 MB: no new levels or songs, original name</td></tr>
 </table>
 <div style="break-inside: avoid"><h3>Reading the speed tint</h3>
 <p>A build without <code>NOTINT</code> colors the black background by how long the last picture took
-(<code>tempest-2026-tint-test.j64</code> of test set 13 is one; set 19 has none). Colors are judged on dark areas;
+(<code>tempest-2026-tint-test.j64</code> of test set 13 is one; set 20 has none). Colors are judged on dark areas;
 the tint also shows through the see-through webs, so judge looks on the ROMs without it.</p>
 <div class="four">
 <figure>{img('10-meter-green-60fps-zoom.png', 'green')}<figcaption><b>Green</b>: 60 fps</figcaption></figure>
@@ -428,18 +472,19 @@ more levels than before. After a normal game all of that still works.</li>
 <li>Songs: the right one plays on each level, as loud as it should be next to the sound effects, and comes back after a
 bonus level.</li>
 <li>Level map: the level you choose starts. The map and the about pages stand still, without flicker.</li>
+<li>Level maker: the small lines at the bottom are readable on your TV, and kept levels are still there after power
+off.</li>
+<li>Camera "Tempest 3026": left and right feel natural, and the web turns neither too fast nor too slowly.</li>
 <li>About: a phone reads the QR code from your TV.</li>
 <li>Time played: it does not move while paused, agrees with a watch over a long game, and is readable on your TV.</li>
-<li>Keypad #: the message appears and the tink really goes away and comes back.</li>
-<li>Keypad *: the level number goes away and comes back; * and # together still reset to the title.</li>
+<li>Keypad # (tink) and * (level number): each goes away and comes back; both together still reset to the title.</li>
 <li>The level number is fully visible in the top right corner on your screen, and gone during bonus levels.</li>
 <li>First bonus level, second half: the high rings can be reached by holding Up.</li>
-<li>The A+1+4+7 cheat: "Excellent!", then Option skips a level and 6 turns on warp (checked in the emulator).</li>
-<li>Longer games of Traditional, Plus and Duel, and a long attract mode: the modes start, play and pause correctly in
-the emulator, but only a few seconds of each were checked.</li>
+<li>The A+1+4+7 cheat: "Excellent!", then Option skips a level and 6 turns on warp.</li>
+<li>Longer games of Traditional, Plus and Duel, and a long attract mode: only a few seconds of each were checked.</li>
 </ul>
 <div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block, made to start on the GameDrive, the MiSTer and
-BigPEmu. Test set 19 was tried on the MiSTer and works. The GameDrive is still to be tested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
+BigPEmu. Test set 20 was tried on the MiSTer and works. The GameDrive is still to be tested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
 on cartridge speed, so it should help on a real Jaguar with the GameDrive as much as on the MiSTer; that test is
 next.</div>
 

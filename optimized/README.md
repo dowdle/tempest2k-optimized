@@ -28,6 +28,10 @@ The full write-up with screenshots, measurements and a testing guide is
   ([`MUSIC.md`](MUSIC.md)) on a 4 MB cartridge. "Tempest 2000" beside them keeps the original shapes and music.
 - **Level map:** Pause on the game type screen shows all 96 levels, 32 to a card, and starts any of them for practice
   (no high score, no Key). The levels are also on a page to print, the [level chart](doc/Level-chart.pdf).
+- **Level maker** (Option on the game type screen): makes a new level at a time, plays it, and keeps four in the
+  cartridge's memory. Each level has a five-digit code that makes the same level on every Jaguar.
+- **Camera "Tempest 3026"** (display setup, off at first): the claw stays level at the bottom and the web turns around
+  it. One-player games only. It costs about 2 ms a picture, so some levels drop from 30 to 20 frames per second.
 - The original cheat still works: hold **A + 1 + 4 + 7** on the "Select Game Type to Play" screen.
 
 ## Getting it
@@ -59,7 +63,7 @@ Two rules kept the game intact:
 | `NEWWEBS=1` | a second Tempest 2000 with 64 new level shapes and level names, "tempest 2026", as a fifth line on the game type screen; the original shapes stay in "tempest 2000". Needs `RAMCODE=1`. Wipes leftovers the game never reads: 39 KB free (`src/webs2026.s`, written by `tools/webs2026.py --asm`) | yes (not `t2k-plus`) |
 | `NEWMUSIC=1` | nine new songs in Tempest 2026 (`MUSIC.md`), makes a 4 MB cartridge; needs `NEWWEBS=1` (`src/music2026.s`, written by `tools/music2026.py --asm`) | yes (not `t2k-plus`) |
 | `BIGMENU=1` | Tempest 2026 as two games of 32 levels, A and B; level names in Tempest 2000 too; the level map (pause on the game type screen, or the game options): three cards of 32 levels, fire starts one for practice; "about" with QR code and credits; needs `NEWMUSIC=1` (pictures and level chart written by `tools/cards2026.py`) | yes (not `t2k-plus`) |
-| `MAKER=1` | the level maker (game options): a web from a number, 1 to 65535, four can be kept in the cartridge's memory and played; the same rules in Python: `tools/jag.py`. And the camera "tempest 3026" (display setup): the view turns with the claw. `src/maker.s`; needs `BIGMENU=1` | in test |
+| `MAKER=1` | the level maker (game options): a web from a number, 1 to 65535, four can be kept in the cartridge's memory and played; the same rules in Python: `tools/jag.py`. And the camera "tempest 3026" (display setup): the view turns with the claw. `src/maker.s`; needs `BIGMENU=1` | yes (not `t2k-plus`) |
 | `TITLE2026=1` | the name Tempest 2026: redrawn title picture and the game type screen. Set by `build-rom.sh` in every build with switches; `-dTITLE2026=0` keeps the original name | yes |
 | `TESTROM=1`, `T2KMAX=n` | test aids: infinite lives; level select up to level n+1 | test ROMs |
 | `SFXLIM=N` | spike tink at most once per N fields (65535: never) | no |
@@ -85,7 +89,7 @@ work/
 ```sh
 optimized/tools/build-rom.sh retail                       # must print "identical to retail"
 S="-dMETER=1 -dNOTINT=1 -dRAMCODE=1 -dTINKKEY=1 -dEVENSEL=1 -dPLAYTIME=1 -dRINGFIX=1"
-N="-dNEWWEBS=1 -dNEWMUSIC=1 -dBIGMENU=1"
+N="-dNEWWEBS=1 -dNEWMUSIC=1 -dBIGMENU=1 -dMAKER=1"
 optimized/tools/build-rom.sh tempest-2026-4MB $S $N
 optimized/tools/build-rom.sh tempest-2026-4MB-test $S $N -dTESTROM=1 -dT2KMAX=98
 optimized/tools/build-rom.sh t2k-plus $S -dTITLE2026=0    # only the faster Tempest 2000, 2 MB
@@ -101,6 +105,7 @@ BigPEmu.
 |---|---|
 | `tools/build-rom.sh` | build a ROM with switches; second link and `rebase.py` for `RAMCODE` |
 | `tools/rebase.py` | points every code reference at the RAM copy (found by linking twice and comparing) |
+| `tools/jag.py` | the level maker in Python: the level of a code, as the Jaguar makes it |
 | `tools/mkpatch.py` | BPS and IPS patches, verified by applying them again |
 | `tools/make_2026.py` | draws the "2026" title picture from the marble of the original |
 | `tools/play.py` | drive `jagrun --agent` through the menus into a level |
