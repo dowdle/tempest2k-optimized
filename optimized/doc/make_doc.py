@@ -97,7 +97,7 @@ def time_chart():
 def song_rows():
     """the table of MUSIC.md without the links"""
     rows = [l.strip('| \n').split(' | ') for l in open(os.path.join(T, 'MUSIC.md')) if l.startswith('| ') and l[2] in 'AB' and l[3] == ' ']
-    assert len(rows) == 9
+    assert len(rows) == 12
     return '\n'.join('<tr>' + ''.join(f'<td>{c}</td>' for c in x[:4]) + '</tr>' for x in rows)
 
 
@@ -137,11 +137,11 @@ ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
 </style></head><body>
 
 <h1>Tempest 2026</h1>
-<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 20, December 23, 2026.</p>
+<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 22, December 23, 2026.</p>
 <p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the original game
 but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. Beside it are two more
-games, "Tempest 2026 A" and "Tempest 2026 B", with 64 new levels and nine new songs, a map to try any level, a level maker, and a camera that turns with the claw. There are smaller additions
-too, and every bonus level ring can now be reached.</p>
+games, "Tempest 2026 A" and "Tempest 2026 B", with 64 new levels and twelve songs, six of them written for Tempest 2000 in 1993 and never used. There is a map to try any
+level, a level maker, a camera that turns with the claw, spinner support, and help for every game.</p>
 
 <figure>{img('side-by-side.png', 'Original and optimized side by side on level 59')}
 <figcaption>The same moment of level 59 with the same controller input: original at 23 fps, optimized at 30.
@@ -149,9 +149,22 @@ From the side-by-side video <code>t2k-original-vs-optimized-L59.mp4</code>.</fig
 
 <div class="stats">
 <div class="stat"><b>+51 %</b><span>frame rate in the busiest stretch of level 59 (19.5 to 29.5 fps)</span></div>
-<div class="stat"><b>64 + 9</b><span>new levels and songs in Tempest 2026 A and B; "Tempest 2000" keeps its own</span></div>
+<div class="stat"><b>64 + 12</b><span>new levels and songs in Tempest 2026 A and B; "Tempest 2000" keeps its own</span></div>
 <div class="stat"><b>4 MB</b><span>twice the 1994 cartridge, for the songs and pictures; <code>t2k-plus</code>, without them, is still 2 MB</span></div>
 </div>
+
+<h2 class="page">New in this version</h2>
+<p>Since test set 20 (version 0.11.0). Those marked * were suggested by Shinto, host of the Atari Jaguar Game by Game Podcast
+(<code>atarijaguargamebygame.libsyn.com</code>), who tests on a real Jaguar.</p>
+<ul>
+<li><b>Spinner support</b> * on the game options screen, without the secret code of 1994.</li>
+<li><b>Six unused songs of 1993</b> * open both new games, and play late in Tempest 2000.</li>
+<li><b>Help for every game:</b> Pause, then C. The main help is on keypad #.</li>
+<li><b>Music page</b> in the main help: plays any of the 19 songs.</li>
+<li><b>Level number</b> * moved to the bottom right, away from the warp tokens.</li>
+<li><b>Camera "Tempest 3026"</b> * holds the claw much closer to the bottom.</li>
+<li><b>Clearer names</b> * on the options screen: "button setup" and "control setup".</li>
+</ul>
 
 <h2>What a player notices</h2>
 <p>Busy screens no longer drag. In play testing on a MiSTer the difference showed most where it hurt most: no more
@@ -159,13 +172,13 @@ deaths caused by the game falling behind the controller, enemies can be fought o
 power-up, and the large webs no longer need the keypad zoom to be playable.</p>
 
 <h3>The level number</h3>
-<p>The current level is shown in the top right corner during play, in the same digits as the score, high enough to
-leave the bonus tokens below it almost free. The bonus levels do not show it. The level select screen now names the level above the bonus line, spaced like the line below it.
+<p>The current level is shown in the bottom right corner during play, in the same digits as the score, away from the
+warp tokens at the top right. (<code>t2k-plus</code> still has it at the top right.) Tempest Duel and the bonus levels do not show it. The level select screen now names the level above the bonus line, spaced like the line below it.
 Keypad <b>*</b> turns the number in play off and on (the level select screen always shows it). Pressing * together with # is
 still the game's reset to the title screen.</p>
 <div class="two">
-<figure>{img('level-tokens.png', 'Level 1 in play with the level number above the bonus tokens')}
-<figcaption>Level number in the top right corner, above two bonus tokens.</figcaption></figure>
+<figure>{img('level-tokens.png', 'Level 1 in play with the level number at the bottom right and two warp tokens at the top right')}
+<figcaption>Level number at the bottom right, two warp tokens at the top right.</figcaption></figure>
 <figure>{img('select-level.png', 'Level select screen showing LEVEL 17 above the bonus')}
 <figcaption>Number and name of the level above "92800 BONUS" on the level select screen.</figcaption></figure>
 </div>
@@ -182,8 +195,7 @@ screen hides the time as well.</p>
 <div class="four" style="grid-template-columns: 1fr 1fr 1fr">
 <figure>{img('select-even.png', 'Level select screen showing LEVEL 18')}<figcaption>Level 18 on the level select
 screen.</figcaption></figure>
-<figure>{img('pause-time.png', 'Pause screen with the time played')}<figcaption>Time played while paused (clock set
-forward for the picture).</figcaption></figure>
+<figure>{img('pause-time.png', 'Pause screen with the time played')}<figcaption>Time played while paused.</figcaption></figure>
 <figure>{img('over-time.png', 'Game Over screen with the final time')}<figcaption>The final time at Game
 Over.</figcaption></figure>
 </div></div>
@@ -210,7 +222,7 @@ while the game is paused; the pause screen then shows the new setting under "PAU
 <div class="four">
 <figure>{img('tink-off.png', 'SPIKE TINK OFF message')}<figcaption>Keypad # once: "SPIKE TINK OFF".</figcaption></figure>
 <figure>{img('tink-on.png', 'SPIKE TINK ON message')}<figcaption>Keypad # again: "SPIKE TINK ON".</figcaption></figure>
-<figure>{img('level-off.png', 'LEVEL NUMBER OFF message')}<figcaption>Keypad *: "LEVEL NUMBER OFF", the 17 at the top
+<figure>{img('level-off.png', 'LEVEL NUMBER OFF message')}<figcaption>Keypad *: "LEVEL NUMBER OFF", the number at the bottom
 right is gone.</figcaption></figure>
 <figure>{img('pause-tink-off.png', 'Pause screen with SPIKE TINK OFF')}<figcaption>While paused, the setting shows under
 "PAUSED".</figcaption></figure>
@@ -236,11 +248,11 @@ the original. Two games, because Tempest is hard: both start gently at level 1, 
 new levels to see the others. After level 32 the shapes start again from the first, as in the original. The bonus levels
 are the original ones. Traditional, Plus and Duel keep their levels.</p>
 <div class="four" style="grid-template-columns: 1fr 1fr 1fr">
-<figure>{img('new-02.png', 'Level 2 in play')}<figcaption>A, level 2: Butterfly</figcaption></figure>
-<figure>{img('new-13.png', 'Level 13 in play')}<figcaption>A, level 13: Fish</figcaption></figure>
+<figure>{img('new-a11.png', 'Level 11 in play')}<figcaption>A, level 11: House</figcaption></figure>
+<figure>{img('new-a16.png', 'Level 16 in play')}<figcaption>A, level 16: Rocket</figcaption></figure>
 <figure>{img('new-27.png', 'Level 27 in play')}<figcaption>A, level 27: Pyramid steps</figcaption></figure>
-<figure>{img('new-b03.png', 'Tempest 2026 B, level 3 in play')}<figcaption>B, level 3: Light bulb</figcaption></figure>
-<figure>{img('new-b13.png', 'Tempest 2026 B, level 13 in play')}<figcaption>B, level 13: Spade</figcaption></figure>
+<figure>{img('new-b11.png', 'Tempest 2026 B, level 11 in play')}<figcaption>B, level 11: Bucket</figcaption></figure>
+<figure>{img('new-b16.png', 'Tempest 2026 B, level 16 in play')}<figcaption>B, level 16: Bottle</figcaption></figure>
 <figure>{img('new-b23.png', 'Tempest 2026 B, level 23 in play')}<figcaption>B, level 23: Invader</figcaption></figure>
 </div>
 <p>The name is shown on the level select screen and again on the way to the next level. Tempest 2000 shows names for its
@@ -249,32 +261,51 @@ and "giraffe's neck"; the rest were added. Traditional, Plus and Duel show no na
 <div class="two" style="width: 56%">
 <figure>{img('select-name.png', 'Level select screen: LEVEL 30 SQUARE SPIRAL')}<figcaption>Choosing level 30 of A, Square
 spiral.</figcaption></figure>
-<figure>{img('next-name.png', 'LEVEL 3 TWO above SUPERZAPPER RECHARGE')}<figcaption>Zooming in on level 3 of A,
-Two.</figcaption></figure>
+<figure>{img('next-name.png', 'LEVEL 2 BUTTERFLY above SUPERZAPPER RECHARGE')}<figcaption>On the way to level 2 of A,
+Butterfly.</figcaption></figure>
 </div>
 
-<h2 class="page">The new songs</h2>
-<p>Tempest 2026 has nine songs by artists who offer them for free use, four in A and five in B, and none is heard twice in
-the 64 levels. The
-title screen, the bonus levels and the other games keep the original music.</p>
+<h2 class="page">The songs</h2>
+<p>Each of the two new games starts with three songs that were written for Tempest 2000 in 1993 and left out of the cartridge.
+Shinto suggested them. Songs by other artists, offered for free use, follow. None is heard twice in the 64 levels.</p>
 <table><tr><th>Levels</th><th>Song</th><th>Author</th><th>License</th></tr>
 {song_rows()}
 </table>
-<p>The songs are unchanged. The game's music player runs every song at one speed and ignores tempo commands, so Stardust
-Jam plays 2.4 % slower than written, and AI Renaissance does not slow down in its later part. The licenses were checked on each
-song's Mod Archive page; the links to each song's page are in <code>MUSIC.md</code> (<code>SONGS.txt</code> in the
-patch download).</p>
+<p>Tempest 2000 itself plays tunes 6, 8, 10 and 11 from levels 65, 74, 83 and 92 on. The original started its four songs again
+there. The title screen, the bonus levels, Traditional, Plus and Duel keep the original music.</p>
+<p>The six tunes of 1993 belong to the original game; nobody has licensed them for this project. The licenses of the others were
+checked on each song's Mod Archive page; the links are in <code>MUSIC.md</code> (<code>SONGS.txt</code> in the patch download).
+All songs are unchanged. Stardust Jam and AI Renaissance are no longer in: they change their tempo in a way the game's player
+ignores. Ice-breaker made room for the others.</p>
 
-<h2>The about pages</h2>
-<p>Press <b>Option</b> on the game type screen for the game options and choose <b>about</b>: a short description, and the
-address for bugs, ideas and questions, as text and as a QR code for a phone. Fire shows the song
-credits, and once more the tools and people behind this version. All 64 new levels
-with their names are also on a page to print, <code>Level-chart.pdf</code>.</p>
+<h2 class="page">Help in the game</h2>
+<p>Press keypad <b>#</b> on the game type screen, or choose "help" in the game options, for the main help: 18 pages on how to play, the
+controls, the game types, everything new, testing, and credits. Up and Down choose a page and Fire opens it; Left and Right turn
+the pages; Option goes back.</p>
+<p><b>Each game has help of its own.</b> Pause it and press <b>C</b>: Traditional, Plus, Tempest 2000, Tempest 2026 and Duel each show
+their own pages, with hints, enemies and what they are worth, and power-ups where the game has them. C goes back to the pause screen.</p>
 <div class="four">
-<figure>{img('options.png', 'Game options screen with about and level map')}<figcaption>The game options.</figcaption></figure>
-<figure>{img('about.png', 'About page with QR code')}<figcaption>"About".</figcaption></figure>
-<figure>{img('credits.png', 'Credits page')}<figcaption>Fire: the songs.</figcaption></figure>
-<figure>{img('made.png', 'How it was made')}<figcaption>Fire: how it was made.</figcaption></figure>
+<figure>{img('help.png', 'Contents of the main help')}<figcaption>The main help.</figcaption></figure>
+<figure>{img('pause-time.png', 'Pause screen with the line press C for help')}<figcaption>Pause: "Press C for help".</figcaption></figure>
+<figure>{img('help-2000.png', 'First help page of Tempest 2000')}<figcaption>Help of Tempest 2000.</figcaption></figure>
+<figure>{img('music.png', 'Music page')}<figcaption>The music page.</figcaption></figure>
+</div>
+<h3>The music page</h3>
+<p>Page 9 of the main help lists all 19 songs in the cartridge. Up and Down choose one, Fire plays it. The title song comes back when you
+leave the help.</p>
+<h2>Playing with a spinner</h2>
+<p>The 1994 game could already read a spinner (rotary controller), but only after Pause was pressed on both controllers at the options
+screen. Now it is on the menu: press <b>Option</b> on the game type screen, choose <b>control setup</b>, and press Fire on "p1 joypad" to
+make it "p1 rotary". The setting is saved. The spinner also works in the menus, the level map, the level maker and the help.</p>
+<ul>
+<li>On the level select screen A and C change the level, and B starts.</li>
+<li>Initials for a high score are entered with controller 2, as in the original.</li>
+<li>With a normal controller, leave it on "joypad".</li>
+</ul>
+<p>What used to be called "control setup", the choice of buttons for fire, jump and Superzapper, is now "button setup".</p>
+<div class="two" style="width: 46%">
+<figure>{img('options.png', 'Game options screen')}<figcaption>The game options.</figcaption></figure>
+<figure>{img('control-setup.png', 'Control setup with p1 joypad')}<figcaption>Control setup.</figcaption></figure>
 </div>
 
 <h2 class="page">The level map</h2>
@@ -313,7 +344,7 @@ screen says so. Most levels appear in a fraction of a second, a few take up to a
 <p>These games are practice, like those from the level map: no high score, no Key, no levels unlocked. After Game Over
 the level maker comes back. "Clear cartridge memory" in the game removes the four kept levels as well.</p>
 <div class="four" style="grid-template-columns: 1fr 1fr 1fr">
-<figure>{img('maker.png', 'Level maker screen with code 12345')}<figcaption>The level maker, just after keeping code
+<figure>{img('maker.png', 'Level maker screen with code 12345')}<figcaption>The level maker with code
 12345.</figcaption></figure>
 <figure>{img('made-12345.png', 'The level of code 12345 in play')}<figcaption>Code 12345 in play.</figcaption></figure>
 <figure>{img('made-40306.png', 'The level of code 40306 in play')}<figcaption>Code 40306 in play.</figcaption></figure>
@@ -326,13 +357,14 @@ camera" to "tempest 3026". It starts switched off, and the setting is saved.</p>
 <div class="four" style="grid-template-columns: 1fr 1fr 1fr">
 <figure>{img('display-setup.png', 'Display setup with the line tempest 3026')}<figcaption>Display setup, third
 line.</figcaption></figure>
-<figure>{img('cam-normal.png', 'Level 5, normal camera')}<figcaption>Level 5, normal camera.</figcaption></figure>
-<figure>{img('cam-3026.png', 'Level 5, camera Tempest 3026')}<figcaption>The same moment with Tempest
+<figure>{img('cam-normal.png', 'Level 12, normal camera')}<figcaption>Level 12 of A, normal camera.</figcaption></figure>
+<figure>{img('cam-3026.png', 'Level 12, camera Tempest 3026')}<figcaption>The same moment with Tempest
 3026.</figcaption></figure>
 </div>
 <ul>
 <li>It works in all one-player games, on made levels too. Games for two players and the bonus levels keep the normal
 view.</li>
+<li>It now follows more firmly: in a simulated fast spin the claw stays, on average, three times closer to the bottom than before.</li>
 <li>It costs some speed: about 2 thousandths of a second per picture. Where a level only just reaches a frame rate, it
 drops to the next step: one level measured went from 29 to 21 frames per second, another stayed at 20. With the normal
 camera the speed is unchanged.</li>
@@ -435,9 +467,12 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 <tr><td><code>PLAYTIME=1</code></td><td>Time played on the pause and Game Over screens</td><td>yes</td></tr>
 <tr><td><code>RINGFIX=1</code></td><td>Every ring of the flying bonus levels can be reached (two numbers changed)</td><td>yes</td></tr>
 <tr><td><code>NEWWEBS=1</code></td><td>The new games: 64 new levels with names</td><td>yes</td></tr>
-<tr><td><code>NEWMUSIC=1</code></td><td>Nine songs for it; makes a 4 MB cartridge</td><td>yes</td></tr>
-<tr><td><code>BIGMENU=1</code></td><td>Tempest 2026 as two games, A and B; level map; about pages; level names in Tempest 2000</td><td>yes</td></tr>
+<tr><td><code>NEWMUSIC=1</code></td><td>Twelve songs for it; makes a 4 MB cartridge</td><td>yes</td></tr>
+<tr><td><code>BIGMENU=1</code></td><td>Tempest 2026 as two games, A and B; level map; level names in Tempest 2000</td><td>yes</td></tr>
 <tr><td><code>MAKER=1</code></td><td>The level maker, and the camera "Tempest 3026"</td><td>yes</td></tr>
+<tr><td><code>HELP=1</code></td><td>The help pages; needs <code>FEEDBACK</code></td><td>yes</td></tr>
+<tr><td><code>SPINNER=1</code></td><td>The spinner on the options screen</td><td>yes</td></tr>
+<tr><td><code>FEEDBACK=1</code></td><td>Level number at the bottom right, new option names, firmer camera, late songs in Tempest 2000, help for each game, music page</td><td>yes</td></tr>
 <tr><td><code>TITLE2026=1</code></td><td>The name Tempest 2026 on the title and game type screens</td><td>yes (0 keeps "2000")</td></tr>
 <tr><td><code>SFXLIM=N</code></td><td>Spike tink at most once per N fields (65535: never)</td><td>no</td></tr>
 <tr><td><code>OVLCACHE=1</code></td><td>GPU programs reloaded from RAM copies (superseded by <code>RAMCODE</code>)</td><td>no</td></tr>
@@ -448,14 +483,14 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 </table>
 
 <h2>Testing guide</h2>
-<table><tr><th>ROM (test set 20)</th><th>For</th></tr>
+<table><tr><th>ROM (test set 22)</th><th>For</th></tr>
 <tr><td><code>tempest-2026-4MB.j64</code></td><td>Normal play: real lives, levels unlock as in the original, level map for practice</td></tr>
 <tr><td><code>tempest-2026-4MB-test.j64</code></td><td>Infinite lives, level select from 99 down (so it never reaches Game Over)</td></tr>
 <tr><td><code>t2k-plus.j64</code></td><td>Only the faster Tempest 2000, 2 MB: no new levels or songs, original name</td></tr>
 </table>
 <div style="break-inside: avoid"><h3>Reading the speed tint</h3>
 <p>A build without <code>NOTINT</code> colors the black background by how long the last picture took
-(<code>tempest-2026-tint-test.j64</code> of test set 13 is one; set 20 has none). Colors are judged on dark areas;
+(<code>tempest-2026-tint-test.j64</code> of test set 13 is one; set 22 has none). Colors are judged on dark areas;
 the tint also shows through the see-through webs, so judge looks on the ROMs without it.</p>
 <div class="four">
 <figure>{img('10-meter-green-60fps-zoom.png', 'green')}<figcaption><b>Green</b>: 60 fps</figcaption></figure>
@@ -465,28 +500,30 @@ the tint also shows through the see-through webs, so judge looks on the ROMs wit
 </div></div>
 <h3>What to check</h3>
 <ul>
-<li>Game type screen: six lines and two hints, all readable on your TV. A and B both start at level 1.</li>
+<li>Game type screen: six lines and three hints, all readable on your TV. A and B both start at level 1.</li>
 <li>New levels: is every lane easy to see and to reach?</li>
 <li>Practice: after a game started from the map, no high score or Key is asked for, and the level select screen offers no
 more levels than before. After a normal game all of that still works.</li>
 <li>Songs: the right one plays on each level, as loud as it should be next to the sound effects, and comes back after a
 bonus level.</li>
-<li>Level map: the level you choose starts. The map and the about pages stand still, without flicker.</li>
+<li>Level map: the level you choose starts. The map and the help pages stand still, without flicker.</li>
 <li>Level maker: the small lines at the bottom are readable on your TV, and kept levels are still there after power
 off.</li>
+<li>Spinner with the camera "Tempest 3026": the claw stays near the bottom, without jerking.</li>
 <li>Camera "Tempest 3026": left and right feel natural, and the web turns neither too fast nor too slowly.</li>
-<li>About: a phone reads the QR code from your TV.</li>
+<li>Help: Pause and C bring up the right pages in each game, and the game goes on as before. All pages are readable up to the edges.</li>
+<li>Music page: every song plays and sounds right.</li>
+<li>A phone reads both QR codes (pages 15 and 16) from your TV.</li>
 <li>Time played: it does not move while paused, agrees with a watch over a long game, and is readable on your TV.</li>
 <li>Keypad # (tink) and * (level number): each goes away and comes back; both together still reset to the title.</li>
-<li>The level number is fully visible in the top right corner on your screen, and gone during bonus levels.</li>
+<li>The level number is fully visible in the bottom right corner on your screen, above all on a tube TV, and gone during bonus levels.</li>
 <li>First bonus level, second half: the high rings can be reached by holding Up.</li>
 <li>The A+1+4+7 cheat: "Excellent!", then Option skips a level and 6 turns on warp.</li>
 <li>Longer games of Traditional, Plus and Duel, and a long attract mode: only a few seconds of each were checked.</li>
 </ul>
 <div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block, made to start on the GameDrive, the MiSTer and
-BigPEmu. Test set 20 was tried on the MiSTer and works. The GameDrive is still to be tested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
-on cartridge speed, so it should help on a real Jaguar with the GameDrive as much as on the MiSTer; that test is
-next.</div>
+BigPEmu. Test set 22 was tried on the MiSTer and works. Set 21 was played with a spinner on a real Jaguar; set 22 has not been tried there yet. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
+on cartridge speed, so it should help on a real Jaguar as much as on the MiSTer; the frame rate there has not been measured.</div>
 
 <h2>How the comparison videos were made</h2>
 <p>All footage comes from Budfolk's <code>jagrun</code> (the command-line jagemu) in exact timing mode, which was
@@ -519,8 +556,8 @@ best confirmation.</p>
 Cleaned-up source and build by mwenge (<code>github.com/mwenge/tempest2k</code>). Bus, cartridge and blitter
 measurements, the jagemu emulator and the jagasm/jaglink/jagcart/jagrun tools from Budfolk's Atari Jaguar Almanac
 (<code>atari-jaguar.com</code>), used under CC BY 4.0. Assembler rmac and linker rln by Reboot and Friends, after
-Landon Dyer and Allan K. Pratt. Programming, level shapes and automated tests with Claude, an AI assistant by Anthropic. Songs in Tempest 2026 by Drozerix, Zilly Mike, potajoe, Mark
-Knight and k0wax, those marked CC BY under <code>creativecommons.org/licenses/by/4.0</code>. Hardware testing on a MiSTer FPGA (dual-RAM Jaguar core).</p>
+Landon Dyer and Allan K. Pratt. Programming, level shapes and automated tests with Claude, an AI assistant by Anthropic. The music of Tempest 2000, with the six unused songs, by Imagitec Design. Other songs in Tempest 2026 by Drozerix, Zilly Mike, potajoe, Mark
+Knight and k0wax, those marked CC BY under <code>creativecommons.org/licenses/by/4.0</code>. Enhancement ideas and testing on a MiSTer FPGA (dual-RAM Jaguar core): Scott Dowdle, Claude wrangler. Suggestions and testing on a real Jaguar: Shinto, Atari Jaguar Game by Game Podcast.</p>
 </body></html>
 '''
 out = os.path.join(D, 't2k-optimized.html')
