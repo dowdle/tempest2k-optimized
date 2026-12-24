@@ -1,10 +1,10 @@
 ; Written by optimized/tools/cards2026.py: where the pictures are, and the names of the original levels
-piccard1 equ $AE3B00
-piccard2 equ $B06B00
-piccard3 equ $B29B00
-picabout equ $B4CB00
-piccredits equ $B6FB00
-picmade equ $B92B00
+piccard1 equ $B3D500
+piccard2 equ $B60500
+piccard3 equ $B83500
+picabout equ $BA6500
+piccredits equ $BC9500
+picmade equ $BEC500
 orgnames:
         dc.l onam0
         dc.l onam1

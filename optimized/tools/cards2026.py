@@ -96,13 +96,17 @@ CREDITS = {'06': ('Neon Techno', 'Drozerix'), '12': ('evil-minded', 'Zilly Mike,
            '15': ('Bitcrushed Boogie', 'potajoe, CC BY'), '01': ('11th-hour', 'Mark Knight, CC BY'), '02': ('robotsound', 'k0wax'), '14': ('ice-breaker', 'Zilly Mike, CC BY')}
 
 
+def credit(f):
+    return (f'Tempest 2000 tune {f[4:]}', 'Imagitec Design, 1993') if f.startswith('tune') else CREDITS[f[:2]]
+
+
 def credits():
     im, g = page(); text(g, 160, 0, 'Credits', 17, GOLD, mid=True)
     text(g, 160, 26, 'Tempest 2000: Jeff Minter, Atari 1994', 11, WHITE, mid=True)
     text(g, 160, 41, 'Tempest 2026 is an unofficial, optimized version of it', 10, WHITE, mid=True)
     text(g, 160, 62, 'Songs in Tempest 2026', 12, CYAN, mid=True); k = 1
     for i, (f, l) in enumerate(M.SONGS):
-        t, a = CREDITS[f[:2]]; y = 80 + i * 13; text(g, 48, y, f'{"AB"[k > 32]} {(k - 1) % 32 + 1}-{(k + l - 2) % 32 + 1}', 9.5, GREY, right=True); text(g, 56, y, t, 9.5, WHITE); text(g, 170, y, a, 9.5, GOLD); k += l
+        t, a = credit(f); y = 77 + i * 10.4; text(g, 48, y, f'{"AB"[k > 32]} {(k - 1) % 32 + 1}-{(k + l - 2) % 32 + 1}', 9.5, GREY, right=True); text(g, 56, y, t, 9.5, WHITE); text(g, 196, y, a, 9.5, GOLD); k += l
     text(g, 160, 204, 'Fire: how it was made     Option: back', 10, GREY, mid=True)
     return im
 
@@ -145,9 +149,10 @@ def chart(out):
     im.save(out, resolution=D); im.resize((850, 1100), Image.LANCZOS).save(out.replace('.pdf', '.png'))
 
 
-P = [('card1', card(0)), ('card2', card(1)), ('card3', card(2)), ('about', about()), ('credits', credits()), ('made', made())]
-for n, im in P: save(im, n)
-s = ['; Written by optimized/tools/cards2026.py: where the pictures are, and the names of the original levels']
-s += [f'pic{n}:  equ ${a:X}' .replace(':  equ', ' equ') for (n, _), a in zip(P, M.pictures())]
-s += ['orgnames:'] + [f'        dc.l onam{i}' for i in range(32)] + [f'onam{i}:   dc.b "{n.lower()}",0' for i, n in enumerate(ONAMES)] + ['        .even', '']
-open(os.path.join(HERE, '../../src/cards2026.s'), 'w').write('\n'.join(s)); chart(os.path.join(HERE, '../doc/Level-chart.pdf'))
+if __name__ == '__main__':                               # help2026.py uses the drawing functions above
+    P = [('card1', card(0)), ('card2', card(1)), ('card3', card(2)), ('about', about()), ('credits', credits()), ('made', made())]
+    for n, im in P: save(im, n)
+    s = ['; Written by optimized/tools/cards2026.py: where the pictures are, and the names of the original levels']
+    s += [f'pic{n}:  equ ${a:X}' .replace(':  equ', ' equ') for (n, _), a in zip(P, M.pictures())]
+    s += ['orgnames:'] + [f'        dc.l onam{i}' for i in range(32)] + [f'onam{i}:   dc.b "{n.lower()}",0' for i, n in enumerate(ONAMES)] + ['        .even', '']
+    open(os.path.join(HERE, '../../src/cards2026.s'), 'w').write('\n'.join(s)); chart(os.path.join(HERE, '../doc/Level-chart.pdf'))

@@ -128,6 +128,7 @@ mktick  equ $AC5AC
 mkseed  equ $AC5AE
 mkback  equ $AC5B0
 mkret   equ $AC5B2
+CAMLAG  equ $1000                  ; 256 is one of the 256 steps of a turn
 CAMRAM  equ $AC800                 ; the camera's code for each object
 WEBS    equ $A8000                 ; as in yak.s
 MKZ     equ 128                    ; a little farther than webz (110), to leave room for the text
@@ -1188,8 +1189,18 @@ mknav:  bsr aboutnav
         btst.b #0,mktick+1         ; it turns slowly
         beq mkn1
         addq #1,28(a0)
-mkn1:   move.l pad_now,d0
+mkn1:
+    .if SPINNER
+        bsr navkeys
+        and.l #$c0,d0
+        swap d0                    ; bits 22 and 23, as in pad_now
+        move.l pad_now,d1
+        and.l #$100e00fe,d1
+        or.l d1,d0
+    .else
+        move.l pad_now,d0
         and.l #$10ce00fe,d0        ; left, right, pause, 0 to 9
+    .endif
         tst mkact
         bne pgx
         tst.l d0
@@ -1421,7 +1432,22 @@ camupd: movem.l d0-d1/a0,-(a7)
         neg d0
         lsl #8,d0
         sub camang,d0              ; the shorter way round, by itself
+    .if FEEDBACK
+; Half of the way for each picture, and never more than 1/16 of a turn behind: a fast spinner left the claw far from the bottom.
+        asr #1,d0
+        move d0,d1                 ; what stays behind is as much again
+        bpl camlg1
+        neg d1
+camlg1: sub #CAMLAG,d1
+        bls camlg3
+        tst d0
+        bpl camlg2
+        neg d1
+camlg2: add d1,d0
+camlg3:
+    .else
         asr #2,d0
+    .endif
         add d0,camang
 camset: move camang,d0
         add #$80,d0

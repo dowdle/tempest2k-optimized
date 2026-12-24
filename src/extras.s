@@ -66,6 +66,18 @@ RAMCODE equ 0
     .else
 MAKER equ 0                            ; MAKER=1: level maker and the camera "tempest 3026" (maker.s), needs BIGMENU
     .endif
+    .if ^^defined HELP
+    .else
+HELP equ 0                             ; HELP=1: the help pages (help2026.s), keypad # on the game type screen; needs BIGMENU
+    .endif
+    .if ^^defined SPINNER
+    .else
+SPINNER equ 0                          ; SPINNER=1: "spinner setup" always on the options screen; needs BIGMENU
+    .endif
+    .if ^^defined FEEDBACK
+    .else
+FEEDBACK equ 0                         ; FEEDBACK=1: Shinto's suggestions (set 22): level number at the bottom right, "button setup" and
+    .endif                             ; "control setup", a firmer 3026 camera, the unused 1993 tunes; needs MAKER, SPINNER, NEWMUSIC
     .if ^^defined NEWMUSIC
     .else
 NEWMUSIC equ 0                         ; NEWMUSIC=1: new songs in Tempest 2026
@@ -151,6 +163,9 @@ pic2    equ $820000+$1f400
         .extern centext
         .extern cfont
         .globl  tinkkey
+    .if HELP
+        .extern _pauen
+    .endif
         .globl  pausetink
     .endif
     .if POWERUP
@@ -224,6 +239,12 @@ rbclr:  clr.l (a0)+
         clr mapreq
         clr mapgam
     .endif
+    .if FEEDBACK
+        clr lvdrawn
+        clr phelp
+        clr helpset
+        clr muson
+    .endif
     .if MAKER
         lea camrs,a0
         lea CAMRAM,a1
@@ -258,6 +279,21 @@ meterbg:
         addq.l #1,playtime
 mbgnoc:
     .endif
+    .if FEEDBACK
+; the level number's object: -1 not in use (the game clears the list for each new screen), -2 hidden for now, 0 shown
+        cmp #-1,beasties+204
+        beq mbgnol
+        tst lvloff                 ; keypad *
+        bne mbghid
+        tst warped                 ; bonus levels
+        bne mbghid
+        tst beasties+76            ; the score's layer is off: the picture melts
+        bmi mbghid
+        clr beasties+204
+        bra mbgnol
+mbghid: move #-2,beasties+204
+mbgnol:
+    .endif
     .if NOTINT
         jmp dowf                   ; the original background (no tint)
     .endif
@@ -268,6 +304,74 @@ mbgtint:
         move metercol,BG
         rts
 
+    .if FEEDBACK
+; The level number has its own small object at the bottom right (as in Tempest 3000), clear of the warp tokens.
+; Its picture is only drawn when the number changes; meterbg shows and hides it.
+LVLRAM  equ $AE000                     ; 32 x 19 pixels, free RAM behind the help pages' code
+LVLROW  equ 187                        ; its first row: as far from the edge as the old place was on a tube TV
+        .extern beasties
+        .extern palside
+        .extern paltop
+showlevel:
+        movem.l d0-d7/a0-a2,-(a7)
+        tst h2h
+        bne lvnone
+        moveq #0,d6
+        move cwave,d6
+        addq #1,d6
+        cmp #99,d6
+        bls lvtwo
+        move #99,d6                ; two digits
+lvtwo:  cmp lvdrawn,d6
+        beq lvsame
+        move d6,lvdrawn
+        divu #10,d6                ; low word tens, high word units
+        move d6,d0
+        lea LVLRAM,a1
+        bsr lvdig
+        swap d6
+        move d6,d0
+        lea LVLRAM+32,a1
+        bsr lvdig
+lvsame: lea beasties+192,a0        ; the fourth object
+        move #SIDE22+312,d0
+        sub palside,d0
+        swap d0
+        clr d0
+        move.l d0,(a0)
+        move #LVLROW*2+TOP22,d1
+        add paltop,d1
+        swap d1
+        clr d1
+        move.l d1,4(a0)
+        move #3,14(a0)             ; the type: 32 x 19
+        move.l #LVLRAM,16(a0)
+        move #1,20(a0)             ; black is transparent
+        tst 12(a0)
+        beq lvdone
+        move #-2,12(a0)            ; meterbg shows it from the next field on
+        bra lvdone
+lvnone: move #-1,beasties+204
+lvdone: movem.l (a7)+,d0-d7/a0-a2
+        move #148,d0               ; the two moves the jsr replaced
+        move #111,d1
+        rts
+TOP22   equ 60                         ; TOP and SIDE of yak.s
+SIDE22  equ -8
+lvdig:  and.l #$f,d0                   ; digit d0 to a1
+        lsl.l #5,d0
+        lea pic2+(89*640)+296,a0
+        add.l d0,a0
+        moveq #18,d1
+lvdig1: movem.l (a0),d2-d5
+        movem.l d2-d5,(a1)
+        movem.l 16(a0),d2-d5
+        movem.l d2-d5,16(a1)
+        lea 640(a0),a0
+        lea 64(a1),a1
+        dbra d1,lvdig1
+        rts
+    .else
 showlevel:
         movem.l d0-d7/a0-a2,-(a7)
     .if TINKKEY
@@ -336,6 +440,7 @@ lvdigit:                           ; d0 digit, d4 x
         jsr CopyBlock
         movem.l (a7)+,d4/d6
         rts
+    .endif
 
         .even
 ; CRY background tints for 0..4 fields per picture: colour byte, intensity $40.
@@ -394,6 +499,10 @@ tinkkey:
 tkorig: and.l #$10,d0              ; the test the jsr replaced
         rts
 tkhit:
+    .if HELP
+        tst _pauen                 ; not in a game: # is the help key
+        beq tkorig
+    .endif
     .if METER
         btst #16,d0                ; * and # together: leave it to the reset
         bne tkorig
@@ -412,7 +521,12 @@ tkon:   clr tinkflag
         bra tkmsg
     .if METER
 ; keypad *: the level number in play off and on (the level select screen keeps it)
-tkstar: addq.l #4,a7
+tkstar:
+    .if HELP
+        tst _pauen
+        beq tkorig
+    .endif
+        addq.l #4,a7
         move #10,s_db
         move #1,ud_score           ; redraw score, lives and level number
         tst lvloff
@@ -433,6 +547,9 @@ tkmsg:  tst pawsed                 ; paused: the pause screen shows it, under "P
 tkplay: clr.l d0                   ; as for "warp enabled"
         move.l #$8000,d1
         jmp setmsg
+    .if FEEDBACK
+phhint: dc.b "PRESS C FOR HELP",0
+    .endif
 tktxtoff: dc.b "spike tink off",0
 tktxton:  dc.b "spike tink on",0
 tkpoff:   dc.b "SPIKE TINK OFF",0
@@ -457,6 +574,12 @@ pausetink:
         lea cfont,a1
         move #PTIMEY,d0
         jsr centext
+    .if FEEDBACK
+        lea phhint,a0
+        lea cfont,a1
+        move #PTIMEY+12,d0
+        jsr centext
+    .endif
 ptnot:
     .endif
         tst tinkshow
@@ -812,6 +935,9 @@ mdnorm:
         move #3,selected           ; tempest 2026
         rts
 pickgame:
+    .if FEEDBACK
+        move selected,gamesel      ; 0 traditional, 1 plus: which help the pause screen has
+    .endif
         clr newlev
     .if BIGMENU
         clr mapgam
@@ -984,13 +1110,45 @@ selrow: cmp.l #option1n,the_option
         movem.l d0-d7/a0-a6,-(a7)
         lea maphint,a0             ; under "press option for game options"
         lea cfont,a1
+    .if HELP
+        move #22,d0
+    .else
         move #26,d0
+    .endif
         jsr centext
+    .if HELP
+        lea helphint,a0
+        lea cfont,a1
+        move #32,d0
+        jsr centext
+        move #HASHX,d0             ; the small font has no #: four bars
+        moveq #30,d1
+        tst pal
+        beq selha
+        add #HASHPAL,d1
+selha:  move #$88ff,d4
+        addq #2,d0
+        moveq #1,d2
+        moveq #7,d3
+        bsr mapbar
+        addq #3,d0
+        bsr mapbar
+        subq #5,d0
+        addq #2,d1
+        moveq #7,d2
+        moveq #1,d3
+        bsr mapbar
+        addq #2,d1
+        bsr mapbar
+    .endif
         movem.l (a7)+,d0-d7/a0-a6
 selro3: mulu #22,d7
         add #99,d7
         rts
 maphint:dc.b "PRESS pause FOR LEVEL MAP",0
+    .if HELP
+helphint:dc.b "PRESS keypad   FOR HELP",0
+    .endif
         .even
 selro2:
     .if MAKER
@@ -1016,8 +1174,33 @@ srow5:  mulu #26,d7
 levsong:tst newlev
         bne lsnew
         move cwave,d0              ; the original way: one tune for 16 levels
+    .if FEEDBACK
+; From level 65 on the original began its four tunes again: four that were left out in 1994 instead.
+; Tempest 2000 ends after level 99, so there they change every nine levels, and all are heard.
+        tst t2k
+        beq lsold
+        cmp #64,d0
+        bcs lsold
+        ext.l d0
+        sub #64,d0
+        divu #9,d0
+        bra lslate
+lsold:  lsr #4,d0
+        and #$07,d0
+        subq #4,d0
+        bpl lslate
+        addq #4,d0
+        bra lsorig
+lslate: and #3,d0
+        lea latesong,a0
+        move.b 0(a0,d0.w),d0
+        ext.w d0
+        rts
+lsorig:
+    .else
         lsr #4,d0
         and #$07,d0
+    .endif
         lea webtunes,a0
         move.b 0(a0,d0.w),d0
         rts
@@ -1090,8 +1273,15 @@ OPTNEW  equ 4                  ; lines before "controller type"
     .endif
 setopt2:tst mapreq                 ; pause was pressed: straight to the map
         beq so2go
+    .if HELP
+        move mapreq,d0
+    .endif
         clr mapreq
         addq #4,a7
+    .if HELP
+        cmp #2,d0
+        beq helpscr
+    .endif
         bra levmap
 so2go:  lea opt2tab,a0
         lea optram,a1
@@ -1100,30 +1290,76 @@ so2cp:  move.l (a0)+,(a1)+
         dbra d0,so2cp
         move.l #optram,the_option
         move #OPTNEW-1,selectable
+    .if SPINNER
+        bset.b #6,sysflags         ; as if pause had been pressed on both controllers here
+        bra sopt2n
+    .else
         rts
+    .endif
+    .if FEEDBACK
+opt2tab:dc.l o2t1,o2t2,o2s1,o2sbut,o2s2,o2sab,o2smap,o2smak,0 ; o2s2, "control setup", is the spinner's now
+o2sbut: dc.b "button setup",0
+    .else
 opt2tab:dc.l o2t1,o2t2,o2s1,o2s2,o2sab
+    .endif
     .if MAKER
+    .if FEEDBACK
+    .else
         dc.l o2smap,o2smak,0,0
+    .endif
 o2smak: dc.b "level maker",0
         .even
     .else
         dc.l o2smap,0,0,0
     .endif
+    .if HELP
+o2sab:  dc.b "help",0
+    .else
 o2sab:  dc.b "about",0
+    .endif
+    .if SPINNER
+o2sspin:dc.b "spinner setup",0
+    .endif
 o2smap: dc.b "level map",0
         .even
+    .if FEEDBACK
+sopt2n:                                ; its line is always there
+    .else
+    .if SPINNER
+sopt2n: move.l #o2sspin,OPTNEW*4+optram+8
+    .else
 sopt2n: move.l #o2s3,OPTNEW*4+optram+8 ; rotary controllers are enabled: their line too
+    .endif
+    .endif
         move #OPTNEW,selectable
         rts
 ; on the game type screen, every field: ne if option or pause is pressed
-optpau: btst.b #4,pad_now
+optpau:
+    .if HELP
+        cmp.l #option1n,the_option ; the other menus have neither the map nor the help key
+        bne oppau2
+        btst.b #0,pad_now+3        ; keypad #
+        beq oppau1
+        btst.b #0,pad_now+1        ; with *: the reset
+        bne oppau1
+        move #2,mapreq
+        rts
+oppau1:
+    .endif
+        btst.b #4,pad_now
         beq oppau2
         move #1,mapreq
         rts                        ; ne from the move
 oppau2: btst.b #1,pad_now+2
         rts
 ; line d0 (2 on) of the options was chosen; not back to the caller for about and the map
-nxtopt: cmp #OPTNEW,d0
+nxtopt:
+    .if FEEDBACK
+        subq #1,d0                 ; the new order: 2 control setup, 3 help, 4 map, 5 level maker
+        cmp #1,d0
+        beq pgx
+    .endif
+        cmp #OPTNEW,d0
         beq pgx
         addq #4,a7
         cmp #3,d0
@@ -1133,6 +1369,370 @@ nxtopt: cmp #OPTNEW,d0
         beq maker
     .endif
 ; the about pages
+    .if HELP
+; *******************************************************************
+; HELP=1: the help pages, drawn and packed by tools/help2026.py into the second half of the cartridge.
+; Page 0 is the contents. Left and right turn the pages, fire opens the marked one or turns on,
+; option goes back to the contents and from there to the game type screen.
+; *******************************************************************
+helpscr:lea hdrow,a0               ; the unpacker runs from RAM, three times as fast
+        lea HLPRAM,a1
+        moveq #(hdret-hdrow)/4,d0
+hscopy: move.l (a0)+,(a1)+
+        dbra d0,hscopy
+        clr helppg
+        clr helpsel
+    .if FEEDBACK
+        clr helpset
+        clr mussel
+        clr muson
+    .endif
+        move #16,maprep
+        clr.l rot_cum
+hsloop: move #3,picclr
+        move.l #helpdraw,demo_routine
+        move.l #helpnav,routine
+        jsr attract
+        tst z
+        bne scrout
+        tst optpress
+        bne hsopt
+        tst helppg                 ; fire
+    .if FEEDBACK
+        beq hsopen
+        cmp #MUSPG,helppg          ; the music page: play the marked song
+        bne hsnext
+        lea mustab,a0
+        move mussel,d0
+        move.b 0(a0,d0.w),d0
+        ext.w d0
+        bsr mustart
+        move #1,muson
+        bra hsloop
+hsopen:
+    .else
+        bne hsnext
+    .endif
+        move helpsel,helppg
+hsnext: addq #1,helppg
+        cmp #NHELP,helppg
+        blt hsloop
+        clr helppg
+        bra hsloop
+hsopt:  tst helppg
+        beq scrout
+        clr helppg
+        move #3,picclr
+hsrel:  jsr thang                  ; until option is up again
+        tst z
+        bne scrout
+        btst.b #1,pad_now+2
+        bne hsrel
+        bra hsloop
+helpnav:bsr aboutnav               ; every field
+        bsr navkeys
+        bne hnkey
+        clr maprep
+        rts
+hnkey:  tst maprep
+        beq hnfst
+        subq #1,maprep
+        bne pgx
+        move #9,maprep             ; repeats while held
+        bra hngo
+hnfst:  move #24,maprep
+hngo:   move helppg,d1
+        btst #7,d0
+        beq hn1
+        addq #1,d1                 ; right
+    .if FEEDBACK
+        bsr hlpcnt
+        cmp d0,d1
+    .else
+        cmp #NHELP,d1
+    .endif
+        blt hnset
+        moveq #0,d1
+        bra hnset
+hn1:    btst #6,d0
+        beq hn2
+        subq #1,d1                 ; left
+        bpl hnset
+    .if FEEDBACK
+        bsr hlpcnt
+        move d0,d1
+        subq #1,d1
+    .else
+        moveq #NHELP-1,d1
+    .endif
+hnset:  move d1,helppg
+        move #3,picclr
+        rts
+hn2:
+    .if FEEDBACK
+        tst helpset                ; no marker in the help of a game
+        bne pgx
+        cmp #MUSPG,d1
+        bne hn2c
+        move mussel,d1             ; the marker of the music page
+        btst #5,d0
+        beq hnmus1
+        addq #1,d1
+        cmp #NMUS,d1
+        blt hnmus2
+        moveq #0,d1
+        bra hnmus2
+hnmus1: subq #1,d1
+        bpl hnmus2
+        moveq #NMUS-1,d1
+hnmus2: move d1,mussel
+        rts
+; start song d0 as domod does it; domod itself starts none in the menus, they count as demo mode
+        .extern lastmod
+        .extern modtimer
+FADEDN  equ $407c                      ; FADEDOWN in yak.s, part of the sound code
+mustart:cmp lastmod,d0
+        beq pgx
+        move d0,lastmod
+        neg d0
+        move d0,-(a7)
+        jsr FADEDN
+        move #50,modtimer
+        move (a7)+,modnum
+        rts
+; pages in this set in d0
+hlpcnt: move.l a0,-(a7)
+        move helpset,d0
+        lsl #2,d0
+        lea helpsets,a0
+        move 2(a0,d0.w),d0
+        move.l (a7)+,a0
+        rts
+hn2c:
+    .endif
+        tst d1                     ; up and down: the marker of the contents
+        bne pgx
+        move helpsel,d1
+        btst #5,d0
+        beq hn3
+        addq #1,d1
+        cmp #NHELP-1,d1
+        blt hnsel
+        moveq #0,d1
+        bra hnsel
+hn3:    subq #1,d1
+        bpl hnsel
+        moveq #NHELP-2,d1
+hnsel:  move d1,helpsel
+        rts
+; Once for each picture. A page is unpacked into each of the two screens (and once more), then it stays.
+; It starts with its 16 colors; then bytes: color * 16 + pixels - 1, or color * 16 + 15 and pixels - 16.
+helpdraw:
+        bsr picwipe
+        beq hdmark
+        jsr WaitBlit
+        bsr mapy
+        mulu #768,d5
+        move.l gpu_screen,a2
+        lea 48(a2),a2
+        add.l d5,a2
+    .if FEEDBACK
+; A page is three parts, each packed for itself: title and page number, text, and what the keys do. So a page
+; can be in the help of several games. All have the same colors.
+        lea helppal,a0
+        lea HLPRAM+$100,a1
+        moveq #7,d0
+hdpal:  move.l (a0)+,(a1)+
+        dbra d0,hdpal
+        lea helpsets,a0
+        move helpset,d0
+        lsl #2,d0
+        move 0(a0,d0.w),d0         ; the first page of this set
+        add helppg,d0
+        mulu #12,d0
+        lea helptab,a4
+        add.l d0,a4
+        move.l (a4)+,a0
+        lea HLPRAM+$100,a1
+        move #HLPR1-1,d3
+        jsr HLPRAM
+        move.l (a4)+,a0
+        move #HLPR2-1,d3
+        jsr HLPRAM
+        move.l (a4)+,a0
+        move #HLPR3-1,d3
+        jsr HLPRAM
+hdmark: tst helpset
+        bne pgx
+        cmp #MUSPG,helppg
+        bne hdmar2
+        bsr mapy                   ; the music page: a block beside the marked song
+        move #MUSX+24,d0
+        move #MUSY,d1
+        add d5,d1
+        moveq #6,d2
+        move #NMUS*MUSH,d3
+        moveq #0,d4
+        bsr mapbar
+        move mussel,d3
+        mulu #MUSH,d3
+        add d3,d1
+        addq #2,d1
+        moveq #6,d3
+        move #$f0ff,d4
+        bra mapbar
+hdmar2:
+    .else
+        lea helptab,a0
+        move helppg,d0
+        lsl #2,d0
+        move.l 0(a0,d0.w),a0
+        lea HLPRAM+$100,a1         ; the colors
+        moveq #7,d0
+hdpal:  move.l (a0)+,(a1)+
+        dbra d0,hdpal
+        lea HLPRAM+$100,a1
+        move #223,d3
+        jsr HLPRAM
+hdmark:
+    .endif
+        tst helppg                 ; the contents: a block beside the marked line
+        bne pgx
+        bsr mapy
+        move #HLPX+24,d0
+        move #HLPY,d1
+        add d5,d1
+        moveq #6,d2
+        move #NHELP-1*HLPH,d3      ; rmac works from left to right
+        moveq #0,d4
+        bsr mapbar
+        move helpsel,d3
+        mulu #HLPH,d3
+        add d3,d1
+        addq #2,d1
+        moveq #7,d3
+        move #$f0ff,d4
+        bra mapbar
+    .if FEEDBACK
+; *******************************************************************
+; The help of the game being played: C on the pause screen. Left and right turn the pages; C, B, A, option or
+; pause go back to the pause screen. phelp: 1 C still down, 2 reading, 3 a button is down, 4 leave.
+; *******************************************************************
+        .extern text2_setup
+        .extern pausing
+        .extern pframes
+        .extern db
+        .extern modnum
+        .extern screen_ready
+        .extern sync
+        .globl  phdraw
+        .globl  pauhk
+PHKEYS  equ $32002200                  ; A, B, C, option, pause
+phkeys: move.l pad_now,d0
+        or.l pad_now+4,d0
+        and.l #PHKEYS,d0
+        rts
+pauhk:  add #1,pframes             ; what the jsr replaced
+        move.l pad_now,d0
+        or.l pad_now+4,d0
+        and.l #$2000,d0            ; C
+        beq pgx
+        move #1,phelp
+        move #16,maprep
+        clr.l rot_cum
+        move.l #phnav,routine
+        addq.l #4,a7               ; nothing else of the pause screen this time
+        rts
+phnav:  bsr phkeys                 ; every field
+        beq phup
+        cmp #2,phelp
+        bne pgx
+        move #3,phelp
+        rts
+phup:   cmp #1,phelp               ; no button is down
+        bne phup2
+        move #2,phelp
+phup2:  cmp #3,phelp
+        bne phturn
+        move #4,phelp
+        move.l #pausing,routine
+        rts
+phturn: cmp #2,phelp
+        bne pgx
+        bsr navkeys
+        bne hnkey
+        clr maprep
+        rts
+; in place of text2_setup at the start of the pause screen's drawing
+phdraw: tst phelp
+        bne phgo
+        jmp text2_setup
+phgo:   addq.l #4,a7               ; back to the main loop from here
+        move #5,d0                 ; which help: duel
+        tst h2h
+        bne phset
+        moveq #4,d0                ; 2026, also from the level maker
+        tst newlev
+        bne phset
+        moveq #3,d0                ; 2000
+        tst t2k
+        bne phset
+        moveq #2,d0                ; plus
+        cmp #1,gamesel
+        beq phset
+        moveq #1,d0                ; traditional
+phset:  move d0,helpset
+        clr helppg
+        move beasties+76,-(a7)     ; the score's layer; meterbg hides the level number with it
+        move #-1,beasties+76
+        lea hdrow,a0
+        lea HLPRAM,a1
+        moveq #(hdret-hdrow)/4,d0
+phcopy: move.l (a0)+,(a1)+
+        dbra d0,phcopy
+        move #3,picclr
+phloop: bsr helpdraw
+        move #1,screen_ready
+        jsr db                     ; shown, and the other screen to draw on
+        tst z                      ; reset
+        bne phend
+        cmp #4,phelp
+        bne phloop
+phend:  move (a7)+,beasties+76
+        move #1,sync               ; the main loop waits for the next field again: without this it draws on the shown screen
+        clr phelp
+        clr helpset
+        rts
+    .endif
+HLPRAM  equ $AD000                 ; free, behind the level maker's
+hdrow:  lea 640(a2),a3             ; only branches inside this block: it is copied to HLPRAM
+hdtok:  moveq #0,d0
+        move.b (a0)+,d0
+        moveq #0,d1
+        move.b d0,d1
+        and #15,d0
+        lsr #4,d1
+        cmp #15,d0
+        bne.s hdrun
+        move.b (a0)+,d0
+        add #15,d0
+hdrun:  add d1,d1
+        bne.s hdcol
+        add d0,d0                  ; color 0: black is there already
+        lea 2(a2,d0.w),a2
+        cmp.l a3,a2
+        bcs.s hdtok
+        bra.s hdnext
+hdcol:  move 0(a1,d1.w),d1
+hdpix:  move d1,(a2)+
+        dbra d0,hdpix
+        cmp.l a3,a2
+        bcs.s hdtok
+hdnext: lea 128(a2),a2
+        dbra d3,hdrow
+hdret:  rts
+        nop
+    .else
         move.l #picabout,aboutpic
         bsr aboutscr
         tst z
@@ -1147,12 +1747,23 @@ nxtopt: cmp #OPTNEW,d0
         bne scrout
         move.l #picmade,aboutpic   ; the tools and the people behind them
         bsr aboutscr
-scrout: jsr thang                  ; wait until option is up again: the next screen looks at it too
+    .endif
+scrout:
+    .if FEEDBACK
+        tst muson                  ; back to the title song
+        beq scrou0
+        clr muson
+        moveq #1,d0
+        bsr mustart
+scrou0:
+    .endif
+        jsr thang                  ; wait until option is up again: the next screen looks at it too
         tst z
         bne scrou2
         btst.b #1,pad_now+2
         bne scrout
 scrou2: jmp optionscreen
+    .if HELP=0
 aboutscr:
         move #3,picclr
         move.l #aboutdraw,demo_routine
@@ -1160,9 +1771,29 @@ aboutscr:
         jmp attract
 aboutdraw:
         move.l aboutpic,a0
+    .endif
 ; A picture of 320x224 from a0 on the screen being drawn. In strips of 8 lines and by whole phrases:
 ; one large blit keeps the 68000 off the bus so long that it renews the object list too late.
 bigpic: move.l a0,-(a7)
+    .if HELP
+        bsr picwipe
+        bra bpnc
+picwipe:tst picclr
+        beq pgx
+        subq #1,picclr
+        moveq #0,d1
+pwclr:  move.l gpu_screen,a0
+        moveq #0,d0
+        move #384,d2
+        moveq #8,d3
+        moveq #0,d4
+        jsr BlitBlock
+        addq #8,d1
+        cmp #280,d1
+        blt pwclr
+        moveq #1,d0                ; ne: there is a picture to draw
+        rts
+    .else
         tst picclr                 ; first the whole screen, once for each buffer and one more
         beq bpnc
         subq #1,picclr
@@ -1176,6 +1807,7 @@ bpclr:  move.l gpu_screen,a0
         addq #8,d1
         cmp #280,d1
         blt bpclr
+    .endif
 bpnc:   move.l (a7)+,a0
         bsr mapy
         moveq #0,d0                ; line in the picture
@@ -1215,6 +1847,31 @@ aboutnav:                          ; every field
         beq pgx
         move #1,optpress
         rts
+    .if HELP+SPINNER
+        .extern rot_cum
+; joypad 1 in d0: right 7, left 6, down 5, up 4; eq when nothing is pressed. A spinner turns on the lines of
+; left and right, which mean nothing one at a time: its left and right come from the steps it was turned.
+navkeys:moveq #0,d0
+        move.b pad_now+1,d0
+        and #$f0,d0
+        btst.b #3,sysflags
+        beq nkend
+        and #$30,d0
+        cmp.l #NAVSTEP,rot_cum
+        bge nkright
+        cmp.l #-NAVSTEP,rot_cum
+        bgt nkend
+        clr.l rot_cum
+        bset #6,d0
+nkend:  tst d0
+        rts
+nkright:clr.l rot_cum
+        bset #7,d0
+        bra nkend                  ; bset has set the flags for the bit as it was
+HASHX   equ 208                        ; the help key's # in the hint line
+HASHPAL equ 0
+NAVSTEP equ $c000                  ; about three steps
+    .endif
 levmap: move #1,mapon
         clr optpress
         move #3,picclr
@@ -1310,9 +1967,13 @@ mapbar: movem.l d0-d6,-(a7)
         rts
 mappics:dc.l piccard1,piccard2,piccard3
 mapnav: bsr aboutnav
+    .if SPINNER
+        bsr navkeys
+    .else
         moveq #0,d0
         move.b pad_now+1,d0
         and #$f0,d0
+    .endif
         bne mnkey
         clr maprep                 ; nothing pressed: the next press counts at once
         rts
@@ -1375,6 +2036,9 @@ mapzoom:move.l #zoomto,routine
         move.l #gooff,routine      ; as if fire was pressed there
         rts
         .include "cards2026.s"
+    .if HELP
+        .include "help2026.s"
+    .endif
     .if MAKER
         .include "maker.s"
     .endif
@@ -1437,5 +2101,16 @@ picclr: ds.w 1
 mapon:  ds.w 1
 mapreq: ds.w 1                     ; pause on the game type screen
 mapgam: ds.w 1                     ; this game was started from the map
+    .if HELP
+helppg: ds.w 1
+    .if FEEDBACK
+helpset: ds.w 1                    ; 0 the general help, 1 to 5 that of a game
+phelp:  ds.w 1                     ; the help over the pause screen
+gamesel: ds.w 1                    ; the line chosen on the game type screen
+mussel: ds.w 1                     ; marked song of the music page
+muson:  ds.w 1                     ; one was played
+    .endif
+helpsel: ds.w 1                    ; marked line of the contents
+    .endif
 mapkeep: ds.l 1                    ; t2k_max and t2k_high before it
     .endif

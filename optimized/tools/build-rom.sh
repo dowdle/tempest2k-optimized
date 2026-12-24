@@ -63,6 +63,7 @@ fi
 # NEWMUSIC=1: a 4 MB cartridge, the songs in the second half
 case "$DEFS" in
 *NEWMUSIC=1*) P=; case "$DEFS" in *BIGMENU=1*) P=--pictures;; esac
+  case "$DEFS" in *HELP=1*) P="$P --help-pages";; esac
   python3 -I $S/optimized/tools/music2026.py --bin music.bin $P
   $JT/jagcart --size 0x400000 --boot --entry 0x$ENTRY --put 0x802000 T2000.TX --put 0xA00000 music.bin -o $T/roms/$NAME.j64 >/dev/null;;
 *) $JT/jagcart --size 0x200000 --boot --entry 0x$ENTRY --put 0x802000 T2000.TX -o $T/roms/$NAME.j64 >/dev/null;;

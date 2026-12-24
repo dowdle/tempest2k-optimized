@@ -526,10 +526,16 @@ BIGMENU equ 0                          ; BIGMENU=1: tempest 2026 as two games, a
         .extern optpau
         .globl t2k_max
         .extern mapzoom
+        .globl rot_cum
+        .globl _pauen
     .endif
     .if ^^defined MAKER
     .else
 MAKER equ 0                            ; MAKER=1: level maker and the camera "tempest 3026" (maker.s), needs BIGMENU
+    .endif
+    .if ^^defined HELP
+    .else
+HELP equ 0                             ; HELP=1: help pages, one more hint on the game type screen (extras.s)
     .endif
     .if MAKER
         .globl extrude
@@ -600,6 +606,22 @@ NEWMUSIC equ 0                         ; NEWMUSIC=1: new songs in Tempest 2026 (
     .if NEWMUSIC
         .globl cwave
         .globl webtunes
+    .if ^^defined FEEDBACK
+        .extern phdraw
+        .extern pauhk
+        .globl text2_setup
+        .globl pausing
+        .globl pframes
+        .globl db
+        .globl modnum
+        .globl screen_ready
+        .globl sync
+        .globl lastmod
+        .globl modtimer
+    .endif
+        .globl beasties
+        .globl palside
+        .globl paltop
         .extern levsong
         .extern getsong
     .endif
@@ -4183,7 +4205,11 @@ opts:
         lea optmsg,a0              ; "PRESS option FOR GAME OPTIONS"
         lea cfont,a1               ; Load the small regular font to a1.
     .if BIGMENU
+    .if HELP
+        move #12,d0                ; room for two more lines
+    .else
         move #15,d0                ; room for a second line
+    .endif
     .else
         move #15+8,d0              ; Set Y position of text.
     .endif
@@ -15451,7 +15477,11 @@ beastiesoff:
 ; Pause and wait for input.
 ; *******************************************************************
 paustuff:
+    .if ^^defined FEEDBACK
+        jsr phdraw                 ; the help of this game, or on to text2_setup (same size)
+    .else
         jsr text2_setup
+    .endif
     
         ; This commented-out code displayed the build version stored in
         ; vertext: "t2k version 121193".
@@ -15555,7 +15585,12 @@ budb:
 ; In here we let the player raise/lower the music volume.
 ; *******************************************************************
 pausing:
+    .if ^^defined FEEDBACK
+        jsr pauhk                  ; the add below, and C opens the help of this game (same size)
+        nop
+    .else
         add #1,pframes
+    .endif
     
 not_opt:
         move.l pad_now,d0
@@ -24267,7 +24302,11 @@ ObTypes:
         dc.w 96,279,4,0   ; 384x280, 16bit
         dc.w $28,99,4,0    ; 160x100
         dc.w $10,99,4,0    ; 64x100, robot object
+    .if ^^defined FEEDBACK
+        dc.w 8,19,4,0      ; the level number of extras.s
+    .else
         dc.w 32,18,4,0     ; score object, truecolour
+    .endif
         dc.w 2,6,0,1       ; lives object, clutbase 2
         dc.w $30,239,3,0   ; 384x240, 8bit
         dc.w $c,29,4,0     ; RMW object
