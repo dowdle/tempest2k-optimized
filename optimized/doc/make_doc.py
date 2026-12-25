@@ -543,7 +543,7 @@ of A. With the A+1+4+7 cheat on, Option skips the level instead.</li>
 <li>Longer games of Traditional, Plus and Duel, and a long attract mode: only a few seconds of each were checked.</li>
 </ul>
 <div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block, made to start on the GameDrive, the MiSTer and
-BigPEmu. Test set 23 has only run in an emulator so far. Set 22 works on the MiSTer and on a real Jaguar, where Shinto played it; Shinto had played set 21 there with a spinner. The source of the MiSTer core handles 6 MB; on the GameDrive that size is untested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
+BigPEmu. On the MiSTer the 6 MB file of test set 23 starts, and the camera "Tempest 3026" is smooth on Stairs and the cat's head. Set 23 has not been tried on a real Jaguar yet; set 22 works there, where Shinto played it; Shinto had played set 21 there with a spinner. On the GameDrive 6 MB is untested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
 on cartridge speed, so it should help on a real Jaguar as much as on the MiSTer; the frame rate there has not been measured.</div>
 
 <h2>How the comparison videos were made</h2>

@@ -93,8 +93,9 @@ What it changes
   - "2026" on the title screen.
   The songs, their authors and licenses are in SONGS.txt.
 
-These patches make test set 23. It has only been tested in an emulator so far. Set 22 (version 0.12.0) works on
-the MiSTer Jaguar core (dual-RAM) and on a real Jaguar (played by Shinto, host of the Atari Jaguar Game by
+These patches make test set 23. On the MiSTer Jaguar core (dual-RAM) the 6 MB file starts, and the camera
+"Tempest 3026" is smooth on the levels that had trouble. It has not been tried on a real Jaguar yet; set 22
+(version 0.12.0) works there (played by Shinto, host of the Atari Jaguar Game by
 Game Podcast). Whether 6 MB files start on a GameDrive has not been tried; the 4 MB files are for that case.
 t2k-plus is unchanged since
 test set 13, itself tested in an emulator after set 12 was tested on the MiSTer; it has not been tried on
