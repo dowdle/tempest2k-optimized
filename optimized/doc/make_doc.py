@@ -522,7 +522,7 @@ off.</li>
 <li>Longer games of Traditional, Plus and Duel, and a long attract mode: only a few seconds of each were checked.</li>
 </ul>
 <div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block, made to start on the GameDrive, the MiSTer and
-BigPEmu. Test set 22 was tried on the MiSTer and works. Set 21 was played with a spinner on a real Jaguar; set 22 has not been tried there yet. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
+BigPEmu. Test set 22 works on the MiSTer and on a real Jaguar, where Shinto played it; Shinto had played set 21 there with a spinner. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
 on cartridge speed, so it should help on a real Jaguar as much as on the MiSTer; the frame rate there has not been measured.</div>
 
 <h2>How the comparison videos were made</h2>
