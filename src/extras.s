@@ -490,6 +490,40 @@ tinkskip:
 ; the pad bits (... 2580369#). Shows "spike tink off/on" like "warp enabled".
 ; *******************************************************************
 tinkkey:
+    .if TESTROM*MAKER
+; test ROM: option in play changes the averaging of the camera "tempest 3026"
+        btst.b #1,pad_now+2
+        beq tkcam2
+        tst camkey
+        bne tkcam3
+        move #1,camkey
+        btst.b #0,sysflags+1       ; the camera is off
+        beq tkcam3
+        tst _pauen
+        beq tkcam3
+        tst chenable               ; the cheat: option goes to the next level
+        bne tkcam3
+        move camsm,d0
+        addq #6,d0
+        cmp #24,d0
+        blt tkcam1
+        moveq #0,d0
+tkcam1: move d0,camsm
+        lea tkcamt,a0
+        mulu #3,d0                 ; 18 bytes each
+        add.l d0,a0
+        move.l a0,a2
+        addq.l #4,a7               ; return from 'donkeys' itself
+        bra tkmsg
+tkcamt: dc.b "camera 7 lanes",0,0,0,0
+        dc.b "camera 9 lanes",0,0,0,0
+        dc.b "camera 1 lane old",0
+        dc.b "camera 5 lanes",0,0,0,0
+        .even
+        .extern chenable
+tkcam2: clr camkey
+tkcam3:
+    .endif
         btst #0,d0                 ; keypad #
         bne tkhit
     .if METER
@@ -1829,10 +1863,21 @@ bpstrip:jsr WaitBlit
         move.l d1,A2_PIXEL
         move.l #$1fec0,A1_STEP     ; one line down, 320 back
         move.l #$1fec0,A2_STEP
-        move.l #$80140,B_COUNT     ; 8 lines of 320
+        move.l #$80140,d1          ; 8 lines of 320
+    .if HELP
+        cmp #MAPROWS-4,d0          ; the last strip of a card has 4
+        bne bpfull
+        move.l #$40140,d1
+bpfull:
+    .endif
+        move.l d1,B_COUNT
         move.l #SRCEN|UPDA1|UPDA2|DSTA2|LFU_A|LFU_AN,B_CMD
         addq #8,d0
+    .if HELP
+        cmp #MAPROWS,d0
+    .else
         cmp #224,d0
+    .endif
         blt bpstrip
         jmp WaitBlit
 mapy:   move #MAPY,d5
@@ -1872,7 +1917,16 @@ HASHX   equ 208                        ; the help key's # in the hint line
 HASHPAL equ 0
 NAVSTEP equ $c000                  ; about three steps
     .endif
+    .if HELP=0
+HLPRAM  equ $AD000
+    .endif
 levmap: move #1,mapon
+        move #-1,mapcard           ; no card in RAM yet
+        lea mapun,a0               ; the unpacker runs from RAM
+        lea HLPRAM,a1
+        moveq #(mapune-mapun)/4,d0
+lmcopy: move.l (a0)+,(a1)+
+        dbra d0,lmcopy
         clr optpress
         move #3,picclr
         move #16,maprep
@@ -1912,10 +1966,24 @@ mapgame:clr newlev
 mapdraw:moveq #0,d0
         move mapsel,d0
         lsr #5,d0
+        cmp mapcard,d0
+        beq mdhave
+        move d0,mapcard
         lsl #2,d0
         lea mappics,a0
         move.l 0(a0,d0.w),a0
+        lea MAPBUF,a1
+        jsr HLPRAM
+mdhave: lea MAPBUF,a0
         bsr bigpic
+        bsr mapy                   ; the lines below the card, for the name and the keys
+        move #24,d0
+        move d5,d1
+        add #MAPROWS,d1
+        move #320,d2
+        move #224-MAPROWS,d3
+        moveq #0,d4
+        bsr mapbar
         move mapsel,d6             ; the frame around the selected level, its color changes
         move d6,d0
         and #7,d0
@@ -1966,6 +2034,32 @@ mapbar: movem.l d0-d6,-(a7)
         movem.l (a7)+,d0-d6
         rts
 mappics:dc.l piccard1,piccard2,piccard3
+; A card is packed (tools/lz16.py): words literals * 256 + match, the literals, how far back the match is in bytes.
+MAPROWS equ 204
+MAPBUF  equ $E0000                 ; to $FFE00, behind the game's code; nothing else is there
+MAPEND  equ $FFE00
+mapun:  move (a0)+,d0              ; only branches inside this block: it is copied to HLPRAM
+        moveq #0,d1
+        move.b d0,d1
+        lsr #8,d0
+        beq.s munom
+        subq #1,d0
+mulit:  move (a0)+,(a1)+
+        dbra d0,mulit
+munom:  tst d1
+        beq.s munext
+        moveq #0,d2
+        move (a0)+,d2
+        move.l a1,a2
+        sub.l d2,a2
+        subq #1,d1
+mumat:  move (a2)+,(a1)+
+        dbra d1,mumat
+munext: cmp.l #MAPEND,a1
+        bcs.s mapun
+        rts
+mapune: nop
+        nop
 mapnav: bsr aboutnav
     .if SPINNER
         bsr navkeys
@@ -2099,6 +2193,7 @@ mapjump: ds.w 1                    ; level to start, 0: none
 maprep: ds.w 1
 picclr: ds.w 1
 mapon:  ds.w 1
+mapcard: ds.w 1                    ; the card in MAPBUF, -1: none
 mapreq: ds.w 1                     ; pause on the game type screen
 mapgam: ds.w 1                     ; this game was started from the map
     .if HELP

@@ -1,4 +1,4 @@
-# Songs in Tempest 2026 (4 MB cartridge, `NEWMUSIC=1`)
+# Songs in Tempest 2026 (`NEWMUSIC=1`)
 
 | Levels | Song | Author | License | Page |
 |---|---|---|---|---|

@@ -60,12 +60,13 @@ else
   echo "$NAME ($DEFS): $(cmp -l $B/$NAME-retailhdr.j64 "$T/Tempest 2000 (World).j64" | wc -l) bytes differ from retail"
 fi
 # the test ROM: jagcart's signed boot block (GameDrive, MiSTer, burned carts) + the game at $802000
-# NEWMUSIC=1: a 4 MB cartridge, the songs in the second half
+# NEWMUSIC=1: a 6 MB cartridge, the songs, pictures and help from $A00000 on; CART=4 in the environment makes 4 MB
+CART=${CART:-6}
 case "$DEFS" in
 *NEWMUSIC=1*) P=; case "$DEFS" in *BIGMENU=1*) P=--pictures;; esac
   case "$DEFS" in *HELP=1*) P="$P --help-pages";; esac
   python3 -I $S/optimized/tools/music2026.py --bin music.bin $P
-  $JT/jagcart --size 0x400000 --boot --entry 0x$ENTRY --put 0x802000 T2000.TX --put 0xA00000 music.bin -o $T/roms/$NAME.j64 >/dev/null;;
+  $JT/jagcart --size 0x${CART}00000 --boot --entry 0x$ENTRY --put 0x802000 T2000.TX --put 0xA00000 music.bin -o $T/roms/$NAME.j64 >/dev/null;;
 *) $JT/jagcart --size 0x200000 --boot --entry 0x$ENTRY --put 0x802000 T2000.TX -o $T/roms/$NAME.j64 >/dev/null;;
 esac
 # ROM5=1: MEMCON1 header $1C1C1C1C (32 bit, 5 cycles): honored by the MiSTer core, ignored by the

@@ -549,6 +549,7 @@ HELP equ 0                             ; HELP=1: help pages, one more hint on th
         .globl web_x
         .globl web_z
         .globl connect
+        .globl chenable
         .globl fade
         .globl clvp
         .globl initobjects

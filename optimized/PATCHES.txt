@@ -10,26 +10,38 @@ Original ROM (before) this applies to (Jaguar .j64, 2,097,152 bytes, often named
   SHA-1  3828d2f953224d06b5fe7ab3644d6a75fdfe79e3
 
 Patches (use the .bps; the .ips is for patchers without BPS support):
-  tempest-2026-4MB.bps / .ips          Tempest 2026, normal game rules            -> CRC32 b29796d0
-  tempest-2026-4MB-test.bps / .ips     test: infinite lives, level select from 99 -> CRC32 09f9d7d9
+  tempest-2026-6MB.bps / .ips          Tempest 2026, normal game rules                -> CRC32 6a012d8b
+  tempest-2026-6MB-test.bps / .ips     test: infinite lives, level select from 99,
+                                       Option in play compares cameras                -> CRC32 f3fdbc09
+  tempest-2026-4MB.bps / .ips          the same as 6MB in a smaller file, if a 6 MB
+                                       file does not start                            -> CRC32 faa61883
+  tempest-2026-4MB-test.bps / .ips     the same as 6MB-test                           -> CRC32 3f026169
   t2k-plus.bps / .ips                  only the faster Tempest 2000: no new levels
-                                       or songs, keeps the original name          -> CRC32 649fe8b3
+                                       or songs, keeps the original name              -> CRC32 649fe8b3
 
 Patched ROMs (after):
+  tempest-2026-6MB.j64          6,291,456 bytes
+    CRC32  6a012d8b
+    MD5    7f3ad64d8f4cb9fab5302567f17609bf
+    SHA-1  d37d727f6466b6a911fd9dfecc482c3a8d7941a3
+  tempest-2026-6MB-test.j64     6,291,456 bytes
+    CRC32  f3fdbc09
+    MD5    f68056bd665749227dac535f6fdcb723
+    SHA-1  684a6935cb8d92685a34fb9f0e376126b6e030a5
   tempest-2026-4MB.j64          4,194,304 bytes
-    CRC32  b29796d0
-    MD5    cb590af94516fd632fea8c99846c5f1b
-    SHA-1  d6d98254337162e27f921105c7fbb1b11c1719dc
+    CRC32  faa61883
+    MD5    2010690d041284c2a0e135632c5334f1
+    SHA-1  af99534c8c6713d665f394e06ec986189e6ba71c
   tempest-2026-4MB-test.j64     4,194,304 bytes
-    CRC32  09f9d7d9
-    MD5    5ff82bdb979dd80c5a02c46039262116
-    SHA-1  7c638a5484d3498344e25f1a14d8e7e0b508607d
+    CRC32  3f026169
+    MD5    0035b923468bddb9fd20ec8062c5711d
+    SHA-1  d6f6ba4effef4b279ebd4fae11f581fe5ea6e045
   t2k-plus.j64                  2,097,152 bytes
     CRC32  649fe8b3
     MD5    bc3d01889576791e3be8e53df5d8eef2
     SHA-1  4957b1c86eb407949fb849830f1a5ba53c19b4f7
 
-The 4 MB files are twice the size of the original ROM: the second half holds the songs, pictures and help pages.
+The first 2 MB of the big files are the game; behind them are the songs, the level map and the help pages.
 
 How to apply
   - Any computer, in a web browser: ROM Patcher JS
@@ -37,12 +49,13 @@ How to apply
     Choose the ROM, choose the patch, "Apply patch". Nothing is uploaded; it runs in the page.
   - Windows/Linux: Floating IPS (Flips)
       https://github.com/Alcaro/Flips/releases
-      flips --apply tempest-2026-4MB.bps "Tempest 2000 (World).j64" tempest-2026-4MB.j64
+      flips --apply tempest-2026-6MB.bps "Tempest 2000 (World).j64" tempest-2026-6MB.j64
   - macOS: MultiPatch
       https://github.com/Sappharad/MultiPatch/releases
 
-  Checked 2026-12-24: all six patches give exactly the checksums above with ROM Patcher JS 3.0
-  and with Flips v198 (Linux). MultiPatch was not tested (no Mac).
+  Checked 2026-12-25: all ten patches give exactly the checksums above, applied with the tool that made
+  them (tools/mkpatch.py). The patches of set 22 were also checked with ROM Patcher JS 3.0 and Flips v198
+  (Linux); these have not been yet. MultiPatch was never tested (no Mac).
   The BPS patch checks the ROM's CRC32 first and refuses a different dump. An IPS patcher
   does not check: make sure the CRC32 above matches, or the result will not run.
 
@@ -67,8 +80,9 @@ What it changes
     practice: no high score, no Key, and it does not unlock levels.
   - Level maker: press Option on the game type screen. It makes a new level at a time (A), plays it (B)
     and keeps up to four (C). Every level has a five-digit code to share. Practice, like the map.
-  - Camera "Tempest 3026", under display setup, off at first: the claw stays level at the bottom and the
-    web turns around it. One-player games only; some levels run slower with it (about 20 frames per
+  - Camera "Tempest 3026", under display setup, off at first: the claw stays at the bottom and the web
+    turns around it. New in this version: smooth at corners and on zigzags, where it used to snap and
+    shake. One-player games only; some levels run slower with it (about 20 frames per
     second instead of 30).
   - Help: keypad # on the game type screen, with a music page that plays any of the 19 songs, and the
     credits. Each game has help of its own: Pause, then C.
@@ -79,10 +93,15 @@ What it changes
   - "2026" on the title screen.
   The songs, their authors and licenses are in SONGS.txt.
 
-Tempest 2026, test set 22, which these patches make, works on the MiSTer Jaguar core (dual-RAM) and on a
-real Jaguar (played by Shinto, host of the Atari Jaguar Game by Game Podcast). t2k-plus is unchanged since
+These patches make test set 23. It has only been tested in an emulator so far. Set 22 (version 0.12.0) works on
+the MiSTer Jaguar core (dual-RAM) and on a real Jaguar (played by Shinto, host of the Atari Jaguar Game by
+Game Podcast). Whether 6 MB files start on a GameDrive has not been tried; the 4 MB files are for that case.
+t2k-plus is unchanged since
 test set 13, itself tested in an emulator after set 12 was tested on the MiSTer; it has not been tried on
 a real Jaguar.
+
+The faults of the camera "Tempest 3026" at corners and on zigzags were found by a user, who suggested
+fixing them.
 
 Tempest 2000 (c) 1994 Atari Corp., by Jeff Minter (Llamasoft). Built from the source published at
 github.com/mwenge/tempest2k, using measurements and tools from Budfolk's Atari Jaguar Almanac

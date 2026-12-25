@@ -11,7 +11,7 @@ from PIL import Image
 from cards2026 import A, credit, CYAN, GOLD, GREY, HERE, OUT, QR, URL, WHITE, cry16, cry16_to_rgb, font, page, text
 import music2026 as M
 
-TESTSET = 22
+TESTSET = 23
 RED = (255, 90, 80)
 CASE = (45, 45, 60)                                      # the controller
 PALETTE = [(0, 0, 0)] + [tuple(int(z * f) for z in c) for c, F in ((WHITE, (1, .66, .33)), (GOLD, (1, .66, .33)), (CYAN, (1, .66, .33)), (GREY, (1, .5)), (RED, (1, .6))) for f in F] + [CASE, (110, 110, 125)]
@@ -115,8 +115,9 @@ def credits(g):
     text(g, 160, 31, 'Its music: Imagitec Design. Tempest: Dave Theurer, Atari 1981', 9.5, WHITE, mid=True)
     body(g, [('h', 'Suggested by Shinto'), ('p', 'of the Atari Jaguar Game by Game Podcast, who tests on a real Jaguar:'), ('w', 12),
              ('k', '+', 'The spinner on the options menu'), ('k', '+', 'The level number at the bottom right, away from the warp pyramids'),
-             ('k', '+', 'The names "button setup" and "control setup"'), ('k', '+', 'The camera "Tempest 3026" keeps the claw closer to the bottom'),
-             ('k', '+', 'The six unused songs of 1993, also in the late levels of Tempest 2000')], y=43)
+             ('k', '+', 'Clearer menu names, and a faster camera "Tempest 3026"'),
+             ('k', '+', 'The six unused songs of 1993'),
+             ('h', 'Suggested by a user'), ('p', 'who found where the camera "Tempest 3026" snapped and shook, and suggested fixing it.')], y=43)
     text(g, 160, 189, 'The artists of the other songs are on the page "Music".', 9.5, GREY, mid=True)
 
 
@@ -164,7 +165,7 @@ KEYS = [
     ('h', 'Without a Key'), ('p', 'In Traditional and Plus, start again right after the game ends to go on near where you were. The title demo or a reset forgets it.'),
     ('h', 'Beastly Mode'), ('p', 'Finish level 99 to earn it: Option on the level select screen. Harder, and all points count double.')]
 CAMERA = [
-    ('p', 'The camera "Tempest 3026" keeps the claw level at the bottom and turns the web around it. It is for one player and not used in bonus levels. Some levels run slower with it.'),
+    ('p', 'The camera "Tempest 3026" keeps the claw at the bottom and turns the web around it. It is for one player and not used in bonus levels. Some levels run slower with it.'),
     ('p', 'To switch it: Option on the game type screen, then "display setup".'),
     ('h', 'Keypad views'), ('w', 58), ('k', '1 4 7', 'the normal view'), ('k', '2 5 8', 'the whole web, the view stands still'), ('k', '3 6 9', 'closer to the web')]
 
@@ -208,19 +209,19 @@ PAGES = [
     ('Display and camera', [
         ('p', 'Press Option on the game type screen, then choose "display setup". Fire changes a line.'),
         ('w', 92), ('k', 'Interlace', 'finer picture, may flicker'), ('k', 'Fat vectors', 'thicker lines'), ('k', 'Normal camera', 'or "Tempest 3026"'),
-        ('h', 'Camera "Tempest 3026"'), ('p', 'The claw stays level at the bottom and the web turns around it. For one player, not in bonus levels. Some levels run slower with it.')]),
+        ('h', 'Camera "Tempest 3026"'), ('p', 'The claw stays at the bottom and the web turns around it, gently at corners. For one player, not in bonus levels. Some levels run slower with it.')]),
     ('Saved scores, cheat', [
         ('h', 'What is kept'), ('p', 'High scores, Keys, volume and settings stay in the cartridge when the Jaguar is off.'),
         ('p', 'To clear all of it, hold * + # + Option on the title screen. The game asks before it does.'),
         ('h', 'The 1994 cheat'), ('p', 'On the game type screen hold A + 1 + 4 + 7 until you hear "Excellent!". In play, Option then skips a level and 6 turns on the warp.')]),
     ('Testing: what you need', [
-        ('w', 16), ('k', '+', 'A Jaguar with a cartridge that takes 4 MB games, a MiSTer, or an emulator'), ('k', '+', 'A second controller for the two-player games'),
+        ('w', 16), ('k', '+', 'A Jaguar with a cartridge that takes 6 MB games, a MiSTer, or an emulator'), ('k', '+', 'A second controller for the two-player games'),
         ('k', '+', 'A spinner, if you have one, and a controller in port 2 to enter initials'), ('k', '+', 'A phone, to try the QR codes'),
         ('h', 'Which file'), ('p', 'The normal ROM for real games. The test ROM has infinite lives and offers all levels, from 99 down, but never reaches Game Over.'),
-        ('h', 'Not tried yet'), ('p', f'Test set {TESTSET} was made with an emulator. Set 21 and its spinner work on a real Jaguar; this set has not been tried there.')]),
+        ('h', 'Tested so far'), ('p', f'Set 22 works on a MiSTer and on a real Jaguar. You have set {TESTSET}: please look at what changed since.')]),
     ('Testing: what to try', [
-        ('w', 16), ('k', '1', 'Is the level number, now at the bottom right, fully on your screen?'), ('k', '2', 'Pause each game and press C. Is it the right help? Does the game go on well?'),
-        ('k', '3', 'Do all songs on the music page sound right?'), ('k', '4', 'Spinner with the camera "Tempest 3026": does the claw stay at the bottom?'),
+        ('w', 16), ('k', '1', 'Level map: are all three cards complete and quick to change?'), ('k', '2', 'Pause each game and press C. Is it the right help? Does the game go on well?'),
+        ('k', '3', 'Do all songs on the music page sound right?'), ('k', '4', 'Camera "Tempest 3026": smooth at corners? Fast enough with a spinner? In the test ROM, Option changes it in play.'),
         ('k', '5', 'Are scores and kept levels still there after switching off?'), ('k', '6', 'Two players: Plus as a team, and Duel'), ('k', '7', 'Does a phone read the codes on the next two pages?'),
         ('gap', 3), ('p', 'The next page says where to report.')]),
     ('GitHub and feedback', github),
@@ -328,12 +329,13 @@ def main():
             row.append(seen[d])
         tab.append(row)
         if len(sys.argv) > 2: b = Image.new('RGB', (320, 224)); b.putdata([cry16_to_rgb(COL[v]) for v in px]); b.save(f'{sys.argv[2]}/help{i:02}.png')
+    data += bytes(-(base + len(data)) % 4); where = base + len(data); data += b''.join(struct.pack('>3I', *w) for w in tab)   # helptab, here as extras.s has little room
     print(len(pages), 'pages,', len(data), 'bytes,', M.BASE + M.SIZE - base - len(data), 'free'); open(OUT + 'help.bin', 'wb').write(data)
     mus = music(); first = [sum(count[:i]) for i in range(len(count))]
     s = ['; Written by optimized/tools/help2026.py: the help pages behind the level cards', f'NHELP   equ {count[0]}', f'HLPX    equ {LX - 10}', f'HLPY    equ {TOP}', f'HLPH    equ {LH}',
          f'HLPR1   equ {R1}', f'HLPR2   equ {R2}', f'HLPR3   equ {R3}', f'MUSPG   equ {1 + [b for _, b in PAGES].index(songs)}', f'NMUS    equ {len(mus)}', f'MUSX    equ {MUSX - 10}', f'MUSY    equ {MUSY}', f'MUSH    equ {MUSH}',
          'helppal: dc.w ' + ','.join(f'${c:04X}' for c in COL), 'helpsets:                              ; first page and number of pages: menu, ' + ', '.join(n for n, _ in GAMES)]
-    s += [f'        dc.w {a},{c}' for a, c in zip(first, count)] + ['helptab:'] + ['        dc.l ' + ','.join(f'${a:X}' for a in r) for r in tab]
+    s += [f'        dc.w {a},{c}' for a, c in zip(first, count)] + [f'helptab equ ${where:X}               ; the three parts of each page']
     s += ['mustab: dc.b ' + ','.join(str(m[0]) for m in mus), '        .even', '']
     open(os.path.join(HERE, '../../src/help2026.s'), 'w').write('\n'.join(s))
 

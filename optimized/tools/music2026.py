@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""The songs of Tempest 2026 (switch NEWMUSIC, 4 MB cartridge).
+"""The songs of Tempest 2026 (switch NEWMUSIC, 6 MB cartridge).
 
 usage: music2026.py --asm         writes ../../src/music2026.s: where each song is, and the song of each level
-       music2026.py --bin OUT [--pictures [--help-pages]]   writes the second 2 MB of the cartridge ($A00000 on), with the pictures of cards2026.py;
+       music2026.py --bin OUT [--pictures [--help-pages]]   writes the cartridge from $A00000 on, with the pictures of cards2026.py;
                                                     --help-pages: help2026.py's pages in place of the about pictures
 """
 import os, sys
 HERE = os.path.dirname(os.path.realpath(__file__)); SRC = os.path.join(HERE, '../../src/')
-BASE, SIZE, FIRST = 0xA00000, 0x200000, 9          # FIRST: modnum of the first new song (the game's own are 1 to 7)
+BASE, SIZE, FIRST = 0xA00000, 0x3FFF00, 9          # SIZE: to the end of 6 MB, but for the CD unit's registers at $DFFF00; FIRST: modnum of the first new song (the game's own are 1 to 7)
 # file, levels it plays in; no song is heard twice in the 64 levels. tune*: Tempest 2000's own, made in 1993 and left out of the
 # cartridge (unused/t2kmusic94, also sent by Shinto); each game starts with three of them. Left out since set 22 for their room:
 # Stardust Jam and AI Renaissance (both change the tempo with commands the game's player ignores) and ice-breaker.
@@ -28,14 +28,19 @@ def layout():
     return out
 
 
-PICS, PICSIZE = ['card1', 'card2', 'card3', 'about', 'credits', 'made'], 320 * 224 * 2
+PICS = ['card1', 'card2', 'card3', 'about', 'credits', 'made']
+
+
+def picfile(n): return f'{SRC}images/cards/{n}.{"lz" if n.startswith("card") else "cry"}'
 
 
 def pictures():
     """the addresses of the pictures of cards2026.py, behind the songs"""
     n, _, a, d = layout()[-1]; a = (a + len(d) + 4 + 255) & ~255
-    assert a + 3 * PICSIZE <= BASE + SIZE              # the level cards; main checks the rest
-    return [a + i * PICSIZE for i in range(len(PICS))]
+    out = []
+    for n in PICS:                                     # the level cards are packed; main checks that all fits
+        out.append(a); a += os.path.getsize(picfile(n))
+    return out
 
 
 def main():
@@ -49,11 +54,11 @@ def main():
         open(SRC + 'music2026.s', 'w').write('\n'.join(t)); k = 1
         for n, l, a, d in L: print(f'levels {k:2}-{k+l-1:2}  {n:32} ${a:X} {len(d):7}'); k += l
     else:
-        pics = '--pictures' in sys.argv; end = pictures()[-1] + PICSIZE if pics else L[-1][2] + len(L[-1][3]) + 4
+        pics = '--pictures' in sys.argv; end = pictures()[-1] + os.path.getsize(picfile(PICS[-1])) if pics else L[-1][2] + len(L[-1][3]) + 4
         b = bytearray(b'\xff' * (end - BASE))
         for _, _, a, d in L: b[a-BASE:a-BASE+len(d)+4] = d + bytes(4)
         for n, a in zip(PICS, pictures()) if pics else ():
-            d = open(f'{SRC}images/cards/{n}.cry', 'rb').read(); assert len(d) == PICSIZE; b[a-BASE:a-BASE+len(d)] = d
+            d = open(picfile(n), 'rb').read(); b[a-BASE:a-BASE+len(d)] = d
         if '--help-pages' in sys.argv:
             a = pictures()[3] - BASE; b[a:] = open(f'{SRC}images/cards/help.bin', 'rb').read()
         assert len(b) <= SIZE, len(b); open(sys.argv[2], 'wb').write(b)

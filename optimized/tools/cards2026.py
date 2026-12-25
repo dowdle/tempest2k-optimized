@@ -2,7 +2,7 @@
 """The level map and the about pages (switch BIGMENU), and the printed level chart.
 
 usage: cards2026.py JAGUAR_TOOLS_SOURCE [PREVIEW_DIR]
-writes ../../src/images/cards/*.cry (320x224, 16 bit CRY), ../../src/cards2026.s and ../doc/Level-chart.pdf
+writes ../../src/images/cards/*.cry (320x224, 16 bit CRY), card*.lz (the level cards, packed: the cartridge has these), ../../src/cards2026.s and ../doc/Level-chart.pdf
 """
 import os, re, struct, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -10,6 +10,7 @@ HERE = os.path.dirname(os.path.realpath(__file__)); sys.path[:0] = [HERE, os.pat
 from jagimg import cry16, cry16_to_rgb
 import webs2026 as W
 import music2026 as M
+from lz16 import pack, unpack
 OUT = os.path.join(HERE, '../../src/images/cards/'); A = 8
 URL = 'https://github.com/dowdle/tempest2k-optimized/issues'
 # the address as a QR code (version 3, level L), made with segno and read back with OpenCV
@@ -54,6 +55,7 @@ ORG = {n: (p, c) for n, p, c in W.originals()}; NEW = {n: (p, c) for n, p, c in 
 ONAMES = [n.replace('"', '') for _, n in W.ORIGINAL[:32]]
 CARDS = [('Tempest 2000', 'the original levels', 0, [(n, *ORG[f'web{k}']) for (k, _), n in zip(W.ORIGINAL[:32], ONAMES)]),
          ('Tempest 2026 A', '32 new levels', 1, [(n, *NEW[n]) for n in W.LEVELS]), ('Tempest 2026 B', '32 more', 2, [(n, *NEW[n]) for n in W.LEVELS2])]
+CARDROWS = 204                                          # nothing below it: the level's name and the keys are printed there
 CX, CY, CW, CH = 8, 16, 38, 47                          # the cells; the same numbers are in extras.s
 
 
@@ -128,6 +130,8 @@ def made():
 def save(im, n):
     im = im.resize((320, 224), Image.LANCZOS); v = [cry16(*(z & 0xFC for z in q)) for q in im.getdata()]
     open(f'{OUT}{n}.cry', 'wb').write(struct.pack(f'>{len(v)}H', *v))
+    if n.startswith('card'):
+        k = CARDROWS * 320; assert not any(v[k:]); d = pack(v[:k]); assert unpack(d, k) == v[:k]; open(f'{OUT}{n}.lz', 'wb').write(d); print(n, len(d), 'bytes packed')
     if len(sys.argv) > 2: b = Image.new('RGB', im.size); b.putdata([cry16_to_rgb(z) for z in v]); b.save(f'{sys.argv[2]}/{n}.png')
 
 

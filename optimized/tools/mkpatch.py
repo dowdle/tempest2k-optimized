@@ -115,11 +115,15 @@ def apply_bps(src, p):
 
 
 def make_ips(src, tgt):
-    assert len(src) <= len(tgt) < 0x454F46                   # no offset reads as "EOF"
+    assert len(src) <= len(tgt) <= 1 << 24
     p = bytearray(b'PATCH')
     for a, b in runs(src, tgt):
         for s, e, same in pieces(tgt, a, b):
             while s < e:
+                if s == 0x454F46:                            # this offset reads as "EOF": start one byte earlier
+                    p += (s - 1).to_bytes(3, 'big') + b'\0\2' + tgt[s - 1:s + 1]
+                    s += 1
+                    continue
                 n = min(e - s, 0xFFFF)
                 p += s.to_bytes(3, 'big')
                 p += b'\0\0' + n.to_bytes(2, 'big') + tgt[s:s + 1] if same else n.to_bytes(2, 'big') + tgt[s:s + n]

@@ -137,7 +137,7 @@ ul {{ margin: 0 0 8pt; padding-left: 16pt; }} li {{ margin-bottom: 2pt; }}
 </style></head><body>
 
 <h1>Tempest 2026</h1>
-<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 22, December 23, 2026.</p>
+<p class="meta">An unofficial, optimized version of Tempest 2000 for the Atari Jaguar. What changed, how it was measured, and how to test it. Test set 23, December 25, 2026.</p>
 <p class="lede">The 1994 cartridge slows down whenever the screen gets busy. This version keeps the original game
 but runs it faster: the busiest stretch of level 59 goes from 19.5 to 29.5 frames per second. Beside it are two more
 games, "Tempest 2026 A" and "Tempest 2026 B", with 64 new levels and twelve songs, six of them written for Tempest 2000 in 1993 and never used. There is a map to try any
@@ -150,10 +150,18 @@ From the side-by-side video <code>t2k-original-vs-optimized-L59.mp4</code>.</fig
 <div class="stats">
 <div class="stat"><b>+51 %</b><span>frame rate in the busiest stretch of level 59 (19.5 to 29.5 fps)</span></div>
 <div class="stat"><b>64 + 12</b><span>new levels and songs in Tempest 2026 A and B; "Tempest 2000" keeps its own</span></div>
-<div class="stat"><b>4 MB</b><span>twice the 1994 cartridge, for the songs and pictures; <code>t2k-plus</code>, without them, is still 2 MB</span></div>
+<div class="stat"><b>6 MB</b><span>with 2.4 MB still free; also as a 4 MB file; <code>t2k-plus</code>, without the new games, is still 2 MB</span></div>
 </div>
 
 <h2 class="page">New in this version</h2>
+<p>Since test set 22 (version 0.12.0):</p>
+<ul>
+<li><b>Camera "Tempest 3026"</b> turns smoothly at corners. It used to snap on angular levels and shake on zigzags. A user
+found this and suggested fixing it. Pictures are in the chapter about the camera.</li>
+<li><b>6 MB cartridge,</b> with room for more. The same game also comes as a 4 MB file.</li>
+<li><b>Level map:</b> the same pictures in less than a quarter of the space. Going to another card takes about 0.3 seconds.</li>
+<li><b>Help pages</b> brought up to date.</li>
+</ul>
 <p>Since test set 20 (version 0.11.0). Those marked * were suggested by Shinto, host of the Atari Jaguar Game by Game Podcast
 (<code>atarijaguargamebygame.libsyn.com</code>), who tests on a real Jaguar.</p>
 <ul>
@@ -162,7 +170,7 @@ From the side-by-side video <code>t2k-original-vs-optimized-L59.mp4</code>.</fig
 <li><b>Help for every game:</b> Pause, then C. The main help is on keypad #.</li>
 <li><b>Music page</b> in the main help: plays any of the 19 songs.</li>
 <li><b>Level number</b> * moved to the bottom right, away from the warp tokens.</li>
-<li><b>Camera "Tempest 3026"</b> * holds the claw much closer to the bottom.</li>
+<li><b>Camera "Tempest 3026"</b> * keeps up with a fast spinner.</li>
 <li><b>Clearer names</b> * on the options screen: "button setup" and "control setup".</li>
 </ul>
 
@@ -351,7 +359,7 @@ the level maker comes back. "Clear cartridge memory" in the game removes the fou
 </div>
 
 <h2 class="page">The camera "Tempest 3026"</h2>
-<p>With this camera the claw stays level at the bottom of the screen and the web turns around it. A player on Discord asked
+<p>With this camera the claw stays at the bottom of the screen and the web turns around it. A player on Discord asked
 for it. Press <b>Option</b> on the game type screen, choose <b>display setup</b>, and switch the third line from "normal
 camera" to "tempest 3026". It starts switched off, and the setting is saved.</p>
 <div class="four" style="grid-template-columns: 1fr 1fr 1fr">
@@ -364,11 +372,20 @@ line.</figcaption></figure>
 <ul>
 <li>It works in all one-player games, on made levels too. Games for two players and the bonus levels keep the normal
 view.</li>
-<li>It now follows more firmly: in a simulated fast spin the claw stays, on average, three times closer to the bottom than before.</li>
 <li>It costs some speed: about 2 thousandths of a second per picture. Where a level only just reaches a frame rate, it
 drops to the next step: one level measured went from 29 to 21 frames per second, another stayed at 20. With the normal
 camera the speed is unchanged.</li>
 </ul>
+<h3>Smooth at corners</h3>
+<p>Up to version 0.12.0 the camera kept the claw's own lane level. On round webs that is fine, but at a corner the next lane
+points somewhere else entirely, and the whole picture snapped around, as a user reported. Now it follows the average direction of seven lanes, the
+claw's and three to each side, with the near ones counting more. It starts to turn before a corner and ends after it, and the
+steps of a zigzag cancel out. The price: at a corner the claw's lane is tilted for a moment, and at the ends of Stairs the web
+hangs at a slight slant.</p>
+<figure style="width: 64%">{img('cam-strip-49.png', 'Stairs: four steps with the old camera above and the new one below')}<figcaption>"Stairs" (level 18
+of A), the claw one lane further in each picture. Above, version 0.12.0: the web flips at every step. Below, this version.</figcaption></figure>
+<p>How far the picture turned in the emulator, with the same buttons, in 0.12.0 and now: Stairs 697 and 45 degrees, the cat's head
+(level 26) 3,086 and 1,910, the circle (level 1) 1,952 and 1,929.</p>
 
 <h2 class="page">The new name</h2>
 <p>The game calls itself Tempest 2026 on the title screen, and the game type screen offers it, as A and B, beside Tempest 2000. Anyone who
@@ -454,7 +471,7 @@ removed the sound most associated with the slowdown. The keypad switch gives bot
 <li><b>Nothing moves.</b> Pictures, music and samples sit at fixed cartridge addresses right after the code, so the
 code can never change size. Every change is a hook exactly as long as the instructions it replaces, jumping to new
 code placed in the empty space at the very end of the cartridge. The new levels fill a gap left by unused pieces of old
-sounds; the songs and the pictures of the map are in the second 2 MB.</li>
+sounds; the songs, the map and the help pages are behind the first 2 MB.</li>
 <li><b>Every change is a switch.</b> Built without switches, the result is byte for byte the retail cartridge; this
 is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce it.</li>
 </ul>
@@ -467,12 +484,12 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 <tr><td><code>PLAYTIME=1</code></td><td>Time played on the pause and Game Over screens</td><td>yes</td></tr>
 <tr><td><code>RINGFIX=1</code></td><td>Every ring of the flying bonus levels can be reached (two numbers changed)</td><td>yes</td></tr>
 <tr><td><code>NEWWEBS=1</code></td><td>The new games: 64 new levels with names</td><td>yes</td></tr>
-<tr><td><code>NEWMUSIC=1</code></td><td>Twelve songs for it; makes a 4 MB cartridge</td><td>yes</td></tr>
+<tr><td><code>NEWMUSIC=1</code></td><td>Twelve songs for it; makes a 6 MB cartridge (4 MB with <code>CART=4</code>)</td><td>yes</td></tr>
 <tr><td><code>BIGMENU=1</code></td><td>Tempest 2026 as two games, A and B; level map; level names in Tempest 2000</td><td>yes</td></tr>
 <tr><td><code>MAKER=1</code></td><td>The level maker, and the camera "Tempest 3026"</td><td>yes</td></tr>
 <tr><td><code>HELP=1</code></td><td>The help pages; needs <code>FEEDBACK</code></td><td>yes</td></tr>
 <tr><td><code>SPINNER=1</code></td><td>The spinner on the options screen</td><td>yes</td></tr>
-<tr><td><code>FEEDBACK=1</code></td><td>Level number at the bottom right, new option names, firmer camera, late songs in Tempest 2000, help for each game, music page</td><td>yes</td></tr>
+<tr><td><code>FEEDBACK=1</code></td><td>Level number at the bottom right, new option names, faster camera, late songs in Tempest 2000, help for each game, music page</td><td>yes</td></tr>
 <tr><td><code>TITLE2026=1</code></td><td>The name Tempest 2026 on the title and game type screens</td><td>yes (0 keeps "2000")</td></tr>
 <tr><td><code>SFXLIM=N</code></td><td>Spike tink at most once per N fields (65535: never)</td><td>no</td></tr>
 <tr><td><code>OVLCACHE=1</code></td><td>GPU programs reloaded from RAM copies (superseded by <code>RAMCODE</code>)</td><td>no</td></tr>
@@ -483,14 +500,15 @@ is checked on every build. Both rmac/rln and Budfolk's jagasm/jaglink reproduce 
 </table>
 
 <h2>Testing guide</h2>
-<table><tr><th>ROM (test set 22)</th><th>For</th></tr>
-<tr><td><code>tempest-2026-4MB.j64</code></td><td>Normal play: real lives, levels unlock as in the original, level map for practice</td></tr>
-<tr><td><code>tempest-2026-4MB-test.j64</code></td><td>Infinite lives, level select from 99 down (so it never reaches Game Over)</td></tr>
+<table><tr><th>ROM (test set 23)</th><th>For</th></tr>
+<tr><td><code>tempest-2026-6MB.j64</code></td><td>Normal play: real lives, levels unlock as in the original, level map for practice</td></tr>
+<tr><td><code>tempest-2026-6MB-test.j64</code></td><td>Infinite lives, level select from 99 down (so it never reaches Game Over); Option in play compares cameras</td></tr>
+<tr><td><code>tempest-2026-4MB.j64</code>, <code>-4MB-test.j64</code></td><td>The same two in 4 MB, if a 6 MB file does not start</td></tr>
 <tr><td><code>t2k-plus.j64</code></td><td>Only the faster Tempest 2000, 2 MB: no new levels or songs, original name</td></tr>
 </table>
 <div style="break-inside: avoid"><h3>Reading the speed tint</h3>
 <p>A build without <code>NOTINT</code> colors the black background by how long the last picture took
-(<code>tempest-2026-tint-test.j64</code> of test set 13 is one; set 22 has none). Colors are judged on dark areas;
+(<code>tempest-2026-tint-test.j64</code> of test set 13 is one; set 23 has none). Colors are judged on dark areas;
 the tint also shows through the see-through webs, so judge looks on the ROMs without it.</p>
 <div class="four">
 <figure>{img('10-meter-green-60fps-zoom.png', 'green')}<figcaption><b>Green</b>: 60 fps</figcaption></figure>
@@ -506,11 +524,14 @@ the tint also shows through the see-through webs, so judge looks on the ROMs wit
 more levels than before. After a normal game all of that still works.</li>
 <li>Songs: the right one plays on each level, as loud as it should be next to the sound effects, and comes back after a
 bonus level.</li>
-<li>Level map: the level you choose starts. The map and the help pages stand still, without flicker.</li>
+<li>Does the 6 MB file start? Please say on what: MiSTer, GameDrive or another cartridge.</li>
+<li>Level map: all three cards are complete, and the level you choose starts. The map and the help pages stand still, without flicker.</li>
 <li>Level maker: the small lines at the bottom are readable on your TV, and kept levels are still there after power
 off.</li>
-<li>Spinner with the camera "Tempest 3026": the claw stays near the bottom, without jerking.</li>
-<li>Camera "Tempest 3026": left and right feel natural, and the web turns neither too fast nor too slowly.</li>
+<li>Camera "Tempest 3026", in the test ROM: Option in play goes through "7 lanes" (the normal ROM's), "9 lanes", "1 lane old"
+(version 0.12.0) and "5 lanes". Which one feels best on which level? Try levels 1, 26, 27 and 31 of Tempest 2000 and level 18
+of A. With the A+1+4+7 cheat on, Option skips the level instead.</li>
+<li>The same with a spinner: does the claw stay near the bottom, without jerking?</li>
 <li>Help: Pause and C bring up the right pages in each game, and the game goes on as before. All pages are readable up to the edges.</li>
 <li>Music page: every song plays and sounds right.</li>
 <li>A phone reads both QR codes (pages 15 and 16) from your TV.</li>
@@ -522,7 +543,7 @@ off.</li>
 <li>Longer games of Traditional, Plus and Duel, and a long attract mode: only a few seconds of each were checked.</li>
 </ul>
 <div class="note"><b>Hardware notes.</b> All ROMs carry a signed boot block, made to start on the GameDrive, the MiSTer and
-BigPEmu. Test set 22 works on the MiSTer and on a real Jaguar, where Shinto played it; Shinto had played set 21 there with a spinner. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
+BigPEmu. Test set 23 has only run in an emulator so far. Set 22 works on the MiSTer and on a real Jaguar, where Shinto played it; Shinto had played set 21 there with a spinner. The source of the MiSTer core handles 6 MB; on the GameDrive that size is untested. BigPEmu does not model bus timing, so it shows little difference. The code-from-RAM change does not depend
 on cartridge speed, so it should help on a real Jaguar as much as on the MiSTer; the frame rate there has not been measured.</div>
 
 <h2>How the comparison videos were made</h2>
@@ -557,7 +578,7 @@ Cleaned-up source and build by mwenge (<code>github.com/mwenge/tempest2k</code>)
 measurements, the jagemu emulator and the jagasm/jaglink/jagcart/jagrun tools from Budfolk's Atari Jaguar Almanac
 (<code>atari-jaguar.com</code>), used under CC BY 4.0. Assembler rmac and linker rln by Reboot and Friends, after
 Landon Dyer and Allan K. Pratt. Programming, level shapes and automated tests with Claude, an AI assistant by Anthropic. The music of Tempest 2000, with the six unused songs, by Imagitec Design. Other songs in Tempest 2026 by Drozerix, Zilly Mike, potajoe, Mark
-Knight and k0wax, those marked CC BY under <code>creativecommons.org/licenses/by/4.0</code>. Enhancement ideas and testing on a MiSTer FPGA (dual-RAM Jaguar core): Scott Dowdle, Claude wrangler. Suggestions and testing on a real Jaguar: Shinto, Atari Jaguar Game by Game Podcast.</p>
+Knight and k0wax, those marked CC BY under <code>creativecommons.org/licenses/by/4.0</code>. Enhancement ideas and testing on a MiSTer FPGA (dual-RAM Jaguar core): Scott Dowdle, Claude wrangler. Suggestions and testing on a real Jaguar: Shinto, Atari Jaguar Game by Game Podcast. Finding the faults of the camera "Tempest 3026" and suggesting the fix: a user.</p>
 </body></html>
 '''
 out = os.path.join(D, 't2k-optimized.html')

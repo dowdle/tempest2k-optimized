@@ -128,6 +128,10 @@ mktick  equ $AC5AC
 mkseed  equ $AC5AE
 mkback  equ $AC5B0
 mkret   equ $AC5B2
+camsm   equ $AC5B4                 ; the camera's averaging: a line of camws
+camkey  equ $AC5B6
+        .extern connect
+        .extern web_max
 CAMLAG  equ $1000                  ; 256 is one of the 256 steps of a turn
 CAMRAM  equ $AC800                 ; the camera's code for each object
 WEBS    equ $A8000                 ; as in yak.s
@@ -1428,9 +1432,8 @@ camupd: movem.l d0-d1/a0,-(a7)
         move.l _claw,a0
         cmp.l #-1,a0
         beq camset
-        bsr camlane
+        bsr camavg
         neg d0
-        lsl #8,d0
         sub camang,d0              ; the shorter way round, by itself
     .if FEEDBACK
 ; Half of the way for each picture, and never more than 1/16 of a turn behind: a fast spinner left the claw far from the bottom.
@@ -1464,31 +1467,77 @@ camoff: clr camang
 camup2: movem.l (a7)+,d0-d1/a0
         move.l vp_x,d3             ; the instruction the jsr replaced
         rts
-; the angle of the claw's lane (claw a0) in d0, from its two ends; the game's own angles are only
-; right to 22 degrees
-camlane:move.l d1,-(a7)
-        move 16(a0),d0
+; the angle to follow (claw a0) in d0, 256 for each of the 256 steps of a turn: an average over the claw's lane and those
+; beside it, the near ones counting more. One lane alone swings the picture at every corner. camws has, for the 1st to 4th
+; lane to each side, the sum of the weights from there outward: with 6,3,1 the lanes count 1 2 3 4 3 2 1, sixteenths.
+camavg: movem.l d1-d7/a0-a1,-(a7)
+        move 16(a0),d4
+        move d4,d0
+        bsr camlane
+        move d0,d5
+        moveq #0,d7
+        moveq #1,d3                ; first to the right, then to the left
+cama1:  lea camws(pc),a1
+        add camsm,a1
+        move d4,d6
+        move d5,d2                 ; the lane before
+cama2:  move.b (a1)+,d1
+        beq cama6                  ; no more weights
+        ext d1
+        add d3,d6
+        bpl cama3
+        tst connect                ; past the end: on round the web, or no more lanes
+        beq cama6
+        move web_max,d6
+        subq #1,d6
+cama3:  cmp web_max,d6
+        blt cama4
+        tst connect
+        beq cama6
+        moveq #0,d6
+cama4:  move d6,d0
+        bsr camlane
+        exg d0,d2                  ; d2 this lane, d0 the one before
+        sub d2,d0                  ; always the left one from the right one, so half a turn has the web's own direction
+        tst d3
+        bmi cama5
+        neg d0
+cama5:  ext d0
+        muls d1,d0
+        muls d3,d0
+        add d0,d7
+        bra cama2
+cama6:  neg d3
+        bmi cama1
+        lsl #8,d5
+        lsl #4,d7
+        add d7,d5
+        move d5,d0
+        movem.l (a7)+,d1-d7/a0-a1
+        rts
+camws:  dc.b 6,3,1,0,0,0           ; camsm 0: seven lanes
+        dc.b 7,5,3,1,0,0           ; 6: nine
+        dc.b 0,0,0,0,0,0           ; 12: one, as up to 0.12.0
+        dc.b 5,1,0,0,0,0           ; 18: five
+; the angle of lane d0 in d0 (0 to 255), from its two ends; the game's own angles are only right to 22 degrees
+camlane:movem.l d1/a0,-(a7)
         lsl #2,d0
         move.l web_ptab,a0
         add d0,a0
-        move 4(a0),d0
-        sub (a0),d0
-        addq #4,d0
-        cmp #8,d0
-        bhi camla1
-        move 6(a0),d1
-        sub 2(a0),d1
+        moveq #0,d0
+        move 4(a0),d1
+        sub (a0),d1
         addq #4,d1
         cmp #8,d1
-        bhi camla1
-        mulu #9,d0
-        add d1,d0
-        move.b camatan(pc,d0.w),d0
-        bra camla2
-camla1: move.l _claw,a0            ; a longer lane: the game's angle
-        move 28(a0),d0
-camla2: and #$ff,d0
-        move.l (a7)+,d1
+        bhi camla2                 ; longer lanes: only in the webs for two players
+        mulu #9,d1
+        add 6(a0),d1
+        sub 2(a0),d1
+        addq #4,d1
+        cmp #80,d1
+        bhi camla2
+        move.b camatan(pc,d1.w),d0
+camla2: movem.l (a7)+,d1/a0
         rts
 camatan:                           ; for steps from -4 to 4, across and down
         dc.b 160,154,147,138,128,118,109,102,96
