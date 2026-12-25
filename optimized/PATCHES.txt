@@ -10,32 +10,32 @@ Original ROM (before) this applies to (Jaguar .j64, 2,097,152 bytes, often named
   SHA-1  3828d2f953224d06b5fe7ab3644d6a75fdfe79e3
 
 Patches (use the .bps; the .ips is for patchers without BPS support):
-  tempest-2026-6MB.bps / .ips          Tempest 2026, normal game rules                -> CRC32 6a012d8b
+  tempest-2026-6MB.bps / .ips          Tempest 2026, normal game rules                -> CRC32 12b4dda9
   tempest-2026-6MB-test.bps / .ips     test: infinite lives, level select from 99,
-                                       Option in play compares cameras                -> CRC32 f3fdbc09
+                                       Option in play compares cameras                -> CRC32 698228b4
   tempest-2026-4MB.bps / .ips          the same as 6MB in a smaller file, if a 6 MB
-                                       file does not start                            -> CRC32 faa61883
-  tempest-2026-4MB-test.bps / .ips     the same as 6MB-test                           -> CRC32 3f026169
+                                       file does not start                            -> CRC32 12571758
+  tempest-2026-4MB-test.bps / .ips     the same as 6MB-test                           -> CRC32 8b3692d4
   t2k-plus.bps / .ips                  only the faster Tempest 2000: no new levels
                                        or songs, keeps the original name              -> CRC32 649fe8b3
 
 Patched ROMs (after):
   tempest-2026-6MB.j64          6,291,456 bytes
-    CRC32  6a012d8b
-    MD5    7f3ad64d8f4cb9fab5302567f17609bf
-    SHA-1  d37d727f6466b6a911fd9dfecc482c3a8d7941a3
+    CRC32  12b4dda9
+    MD5    8d611e4ed34d05b4c435542bd3325ca4
+    SHA-1  311d924a6ac1801018a86eb83eaebc4bcbd7114f
   tempest-2026-6MB-test.j64     6,291,456 bytes
-    CRC32  f3fdbc09
-    MD5    f68056bd665749227dac535f6fdcb723
-    SHA-1  684a6935cb8d92685a34fb9f0e376126b6e030a5
+    CRC32  698228b4
+    MD5    947b899a026e1ccf78ce2b3b54323afe
+    SHA-1  912ff074b3699506ec914a8ce21e262cf235ff95
   tempest-2026-4MB.j64          4,194,304 bytes
-    CRC32  faa61883
-    MD5    2010690d041284c2a0e135632c5334f1
-    SHA-1  af99534c8c6713d665f394e06ec986189e6ba71c
+    CRC32  12571758
+    MD5    609ecb9e54ad936c382a2ff54f31b5d1
+    SHA-1  42584d98663d79c86b1181a0868f49c8a2716ac6
   tempest-2026-4MB-test.j64     4,194,304 bytes
-    CRC32  3f026169
-    MD5    0035b923468bddb9fd20ec8062c5711d
-    SHA-1  d6f6ba4effef4b279ebd4fae11f581fe5ea6e045
+    CRC32  8b3692d4
+    MD5    fd4dc7ce8ee5226724936f7f4e9d2cd7
+    SHA-1  52322ec6916c6d634857eacbd4c48fc4818eb206
   t2k-plus.j64                  2,097,152 bytes
     CRC32  649fe8b3
     MD5    bc3d01889576791e3be8e53df5d8eef2
@@ -69,7 +69,8 @@ What it changes
   - The level select screen offers even levels too.
   - Bonus levels: every ring can be reached. The original's controls stopped at a height of 40,
     with rings as high as 64 in the first course and 112 in later ones.
-  - Keypad #: spike "tink" sound off/on.  Keypad *: level number off/on.
+  - Keypad #: spike "tink" sound off/on.  Keypad *: level number off/on.  In Tempest 2026 they act when
+    let go, so the reset (* and # together) no longer changes them. New in this version.
   Tempest 2026 only:
   - "Tempest 2026 A" and "Tempest 2026 B" on the game type screen: two games of 32 levels each, with
     64 new level shapes, all with names, and twelve songs, six of them written for Tempest 2000 in
@@ -81,9 +82,8 @@ What it changes
   - Level maker: press Option on the game type screen. It makes a new level at a time (A), plays it (B)
     and keeps up to four (C). Every level has a five-digit code to share. Practice, like the map.
   - Camera "Tempest 3026", under display setup, off at first: the claw stays at the bottom and the web
-    turns around it. New in this version: smooth at corners and on zigzags, where it used to snap and
-    shake. One-player games only; some levels run slower with it (about 20 frames per
-    second instead of 30).
+    turns around it. New in this version: it takes about a third less of the processor's time.
+    One-player games only; busy levels still run slower with it than with the normal camera.
   - Help: keypad # on the game type screen, with a music page that plays any of the 19 songs, and the
     credits. Each game has help of its own: Pause, then C.
   - Spinner: press Option on the game type screen, choose "control setup" and switch "p1 joypad" to
@@ -93,16 +93,16 @@ What it changes
   - "2026" on the title screen.
   The songs, their authors and licenses are in SONGS.txt.
 
-These patches make test set 23. On the MiSTer Jaguar core (dual-RAM) the 6 MB file starts, and the camera
-"Tempest 3026" is smooth on the levels that had trouble. It has not been tried on a real Jaguar yet; set 22
+These patches make test set 24. It works on the MiSTer Jaguar core (dual-RAM): the camera looks right on
+Stairs and the cat's head, and the reset leaves the settings alone. It has not been tried on a real Jaguar yet; set 22
 (version 0.12.0) works there (played by Shinto, host of the Atari Jaguar Game by
 Game Podcast). Whether 6 MB files start on a GameDrive has not been tried; the 4 MB files are for that case.
 t2k-plus is unchanged since
 test set 13, itself tested in an emulator after set 12 was tested on the MiSTer; it has not been tried on
 a real Jaguar.
 
-The faults of the camera "Tempest 3026" at corners and on zigzags were found by a user, who suggested
-fixing them.
+The faults of the camera "Tempest 3026" at corners and on zigzags were found by Duke Mookem, who
+suggested fixing them and asked for more speed. Shinto found that the reset changed the * and # settings.
 
 Tempest 2000 (c) 1994 Atari Corp., by Jeff Minter (Llamasoft). Built from the source published at
 github.com/mwenge/tempest2k, using measurements and tools from Budfolk's Atari Jaguar Almanac

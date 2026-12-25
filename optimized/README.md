@@ -22,7 +22,8 @@ The full write-up with screenshots, measurements and a testing guide is
 - **Level number** in the bottom right corner during play (not in the bonus levels), and on the level select screen.
 - **Bonus level rings** can all be reached: the original's controls stopped at height 40, with rings as high as 64 in
   the first course and 112 in later ones.
-- **Keypad `#`** turns the spike "tink" sound off and on; **keypad `*`** turns the level number off and on. While
+- **Keypad `#`** turns the spike "tink" sound off and on; **keypad `*`** turns the level number off and on, when
+  the key is let go. Both together are still the reset and change neither. While
   paused, the setting is shown under "PAUSED".
 - **Tempest 2026 A and B**, two more games of 32 levels each: 64 new level shapes with names and twelve songs
   ([`MUSIC.md`](MUSIC.md)) on a 6 MB cartridge (or 4 MB). "Tempest 2000" beside them keeps the original shapes and music.
@@ -36,7 +37,7 @@ The full write-up with screenshots, measurements and a testing guide is
 - **Spinner:** "control setup" on the game options screen. The original supports a spinner but hides it behind a code.
   Tried with a real one by Shinto of the Atari Jaguar Game by Game Podcast.
 - **Camera "Tempest 3026"** (display setup, off at first): the claw stays at the bottom and the web turns around it,
-  smoothly at corners: it follows the average direction of seven lanes. One-player games only. It costs about 2 ms a picture, so some levels drop from 30 to 20 frames per second.
+  smoothly at corners: it follows the average direction of seven lanes. One-player games only. It costs some speed in busy scenes (about a third less since set 24).
 - The original cheat still works: hold **A + 1 + 4 + 7** on the "Select Game Type to Play" screen.
 
 ## Getting it
@@ -150,6 +151,7 @@ rights are granted here either. The changes are shared as source and as patches,
 - Source and build: mwenge (Robert Hogan), [github.com/mwenge/tempest2k](https://github.com/mwenge/tempest2k).
 - Bus, cartridge and blitter measurements, the jagemu emulator, and the jagasm/jaglink/jagcart/jagrun tools:
   Budfolk's Atari Jaguar Almanac, [atari-jaguar.com](https://atari-jaguar.com), used under CC BY 4.0.
-- Finding the faults of the camera "Tempest 3026" at corners and on zigzags, and suggesting the fix: a user.
+- Finding the faults of the camera "Tempest 3026" at corners and on zigzags, suggesting the fix, and
+  asking for more speed: Duke Mookem.
 - Enhancement ideas and testing: Scott Dowdle, Claude wrangler. Programming, level shapes and tests with bots: Claude,
   an AI assistant by Anthropic.

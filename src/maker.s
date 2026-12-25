@@ -91,8 +91,6 @@ mkline  equ $AC4DC
 camtmp  equ $AC50C
 camang  equ $AC54C
 camrot  equ $AC54E
-camsin  equ $AC550
-camcos  equ $AC552
 optcam  equ $AC554
 mkkind  equ $AC570
 mkone   equ $AC572
@@ -130,6 +128,11 @@ mkback  equ $AC5B0
 mkret   equ $AC5B2
 camsm   equ $AC5B4                 ; the camera's averaging: a line of camws
 camkey  equ $AC5B6
+keywait equ $AC5B8                 ; keypad * and # held since both were up: 1 #, 2 *, 3 both (tinkkey)
+camknow equ $AC5BA                 ; not 0: camtab has angles
+camptab equ $AC5BC                 ; the web they are for (web_ptab)
+camtab  equ $AC5C0                 ; the averaged angle of each lane, 1: not known yet
+CAMTABN equ 64
         .extern connect
         .extern web_max
 CAMLAG  equ $1000                  ; 256 is one of the 256 steps of a turn
@@ -1410,7 +1413,7 @@ dcc3n:  tst z
         jmp voe
 dc3s:   jmp eepromsave
 ; Once for each picture: the camera turns after the claw. camang: 256 for each of the 256 steps of a turn.
-camupd: movem.l d0-d1/a0,-(a7)
+camupd: movem.l d0-d1/a0-a1,-(a7)
         btst.b #0,sysflags+1
         beq camoff
         tst h2h
@@ -1432,8 +1435,26 @@ camupd: movem.l d0-d1/a0,-(a7)
         move.l _claw,a0
         cmp.l #-1,a0
         beq camset
+        move.l web_ptab,d1
+        cmp.l camptab,d1
+        beq camkn1
+        bsr camforg                ; another web
+        move.l d1,camptab
+camkn1: move 16(a0),d1             ; the average is worked out once for each lane of a web
+        cmp #CAMTABN,d1
+        bhs camkn2
+        add d1,d1
+        lea camtab,a1
+        add d1,a1
+        move (a1),d0
+        cmp #1,d0                  ; the angles are multiples of 16
+        bne camkn3
         bsr camavg
-        neg d0
+        move d0,(a1)
+        move #1,camknow
+        bra camkn3
+camkn2: bsr camavg
+camkn3: neg d0
         sub camang,d0              ; the shorter way round, by itself
     .if FEEDBACK
 ; Half of the way for each picture, and never more than 1/16 of a turn behind: a fast spinner left the claw far from the bottom.
@@ -1458,14 +1479,25 @@ camset: move camang,d0
         move d0,camrot
         add d0,d0
         lea camsint,a0
-        move 0(a0,d0.w),camsin
+        move 0(a0,d0.w),camsin-camrs+CAMRAM
         lea 128(a0),a0             ; a quarter turn on
-        move 0(a0,d0.w),camcos
+        move 0(a0,d0.w),camcos-camrs+CAMRAM
         bra camup2
 camoff: clr camang
         clr camrot
-camup2: movem.l (a7)+,d0-d1/a0
+        tst camknow
+        beq camup2
+        bsr camforg
+camup2: movem.l (a7)+,d0-d1/a0-a1
         move.l vp_x,d3             ; the instruction the jsr replaced
+        rts
+camforg:movem.l d0/a0,-(a7)
+        lea camtab,a0
+        moveq #CAMTABN/2-1,d0
+camfo1: move.l #$10001,(a0)+
+        dbra d0,camfo1
+        clr camknow
+        movem.l (a7)+,d0/a0
         rts
 ; the angle to follow (claw a0) in d0, 256 for each of the 256 steps of a turn: an average over the claw's lane and those
 ; beside it, the near ones counting more. One lane alone swings the picture at every corner. camws has, for the 1st to 4th
@@ -1556,87 +1588,116 @@ camturn:movem.l d0-d1,-(a7)
         asr.l #8,d2                ; up to 128 with 8 bits of fraction
         asr.l #8,d3
         move d2,d0
-        muls camcos,d0
+        muls camcos(pc),d0
         move d3,d1
-        muls camsin,d1
+        muls camsin(pc),d1
         sub.l d1,d0
-        muls camsin,d2
-        muls camcos,d3
+        muls camsin(pc),d2
+        muls camcos(pc),d3
         add.l d2,d3
         asr.l #6,d3
         move.l d0,d2
         asr.l #6,d2
         movem.l (a7)+,d0-d1
         rts
-; a turned copy of object a6 at a5; a6 is the copy then
-camcopy:movem.l d2-d3,-(a7)
-        move.l a5,-(a7)
-    .rept 14                       ; all that drawing reads; unrolled: once for each object in each picture
+camsin: dc.w 0                     ; here, so that they are read with short addresses
+camcos: dc.w 0
+; a turned copy of object a6 in camtmp; a6 is the copy then. Changes d0-d3, a4, a5. All that drawing reads is copied. Written
+; out at both places that do it for each object in each picture: this is what the camera costs.
+    .macro  CAMCOPY
+        lea camtmp,a5
+        lea vp_x,a4                ; vp_y follows it
         move.l (a6)+,(a5)+
-    .endr
-        move.l (a7)+,a6
-        move.l 4(a6),d2
-        sub.l vp_x,d2
-        move.l 8(a6),d3
-        sub.l vp_y,d3
-        bsr camturn
-        add.l vp_x,d2
-        move.l d2,4(a6)
-        add.l vp_y,d3
-        move.l d3,8(a6)
-        move camrot,d2
-        add d2,28(a6)
-        movem.l (a7)+,d2-d3
-        rts
+        move.l (a6)+,d2
+        sub.l (a4)+,d2
+        move.l (a6)+,d3
+        sub.l (a4),d3
+        asr.l #8,d2                ; as in camturn
+        asr.l #8,d3
+        move d2,d0
+        muls camcos(pc),d0
+        move d3,d1
+        muls camsin(pc),d1
+        sub.l d1,d0
+        muls camsin(pc),d2
+        muls camcos(pc),d3
+        add.l d2,d3
+        asr.l #6,d0
+        asr.l #6,d3
+        add.l (a4),d3
+        add.l -(a4),d0
+        move.l d0,(a5)+
+        move.l d3,(a5)+
+        move.l (a6)+,(a5)+         ; 12
+        move.l (a6)+,(a5)+
+        move.l (a6)+,(a5)+
+        move.l (a6)+,(a5)+
+        move (a6)+,d0              ; 28: the angle
+        add camrot,d0
+        move d0,(a5)+
+        move (a6)+,(a5)+
+        move.l (a6)+,(a5)+         ; 32
+        move.l (a6)+,(a5)+
+        move.l (a6)+,(a5)+
+        move.l (a6)+,(a5)+
+        move.l (a6)+,(a5)+
+        move.l (a6)+,(a5)+         ; 52
+        lea camtmp,a6
+    .endm
 camwebr: lea _web,a6
         tst camrot
         beq camrts
-        move.l a5,-(a7)
-        lea camtmp,a5
-        bsr camcopy
-        move.l (a7)+,a5
-        rts
-; d_obj: next object on the stack, then the drawing routine a0
-camobjr: move.l (a7)+,a1
-        move.l 60(a6),-(a7)
+        movem.l d0-d3/a4-a5,-(a7)
+        CAMCOPY
+        movem.l (a7)+,d0-d3/a4-a5
+camrts: rts
+; d_obj: next object on the stack, then the drawing routine a0; d0 is its place in draw_vex times 4, or less than 0 for draw_pel
+camobjr: move.l (a7),a1
+        move.l 60(a6),(a7)
         move.l a1,-(a7)
         tst camrot
         beq camreal
         tst warped                 ; the bonus games have their own view
         bne camreal
-        cmp.l #changex,a0          ; this one changes the object
-        beq camreal
-        cmp.l #draw_fw,a0
-        beq camreal
-        cmp.l #dsclaw2,a0          ; the claw: its frame and angle first, on the real one
-        bne camob0
-        cmp #21,46(a6)             ; (not the droid)
+        tst d0
+        bmi camob2
+        jmp camkind(pc,d0.w)
+camkind:bra.w camreal              ; rrts
+        bra.w camob1               ; draw: solid ones only go on the list here
+        bra.w camob1               ; draw_z
+        bra.w camob1               ; draw_vxc
+        bra.w camob2               ; draw_spike
+        bra.w camob2               ; draw_pixex
+        bra.w camob2               ; draw_mpixex
+        bra.w camob2               ; draw_oneup
+        bra.w camob2               ; draw_pel
+        bra.w camreal              ; changex: this one changes the object
+        bra.w camob2               ; draw_pring
+        bra.w camob2               ; draw_prex
+        bra.w camob2               ; dxshot
+        bra.w camob2               ; drawsphere
+        bra.w camreal              ; draw_fw
+        bra.w camob2               ; dmpix
+        bra.w camob2               ; dsclaw
+        cmp #21,46(a6)             ; dsclaw2, the claw: its frame and angle first, on the real one (not the droid)
         beq camob3
         jsr nutargg
 camob3: move.l #draw_z,a0
-        bra camob1
-camob0: cmp.l #draw,a0             ; solid ones only go on the list here
-        beq camob1
-        cmp.l #draw_z,a0
-        beq camob1
-        cmp.l #draw_vxc,a0
-        bne camob2
 camob1: tst.l (a6)
         bmi camreal
-camob2: lea camtmp,a5
-        bsr camcopy
+camob2: movem.l d1-d3,-(a7)
+        CAMCOPY
+        movem.l (a7)+,d1-d3
 camreal:jmp (a0)
-camrts: rts
-; drawpolyos: the next solid object
-camsolr: move.l (a7)+,a1
-        move.l a0,-(a7)
+; drawpolyos: the next solid object. podraw sets d0-d5 and a4 itself
+camsolr: move.l (a7),a1
+        move.l a0,(a7)
         move.l (a0),a6
         tst camrot
         beq camso1
         tst warped
         bne camso1
-        lea camtmp,a5
-        bsr camcopy
+        CAMCOPY
 camso1: move.l (a6),d0
         jmp (a1)
 ; the superzapper's bolt: both ends

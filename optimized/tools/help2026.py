@@ -11,7 +11,7 @@ from PIL import Image
 from cards2026 import A, credit, CYAN, GOLD, GREY, HERE, OUT, QR, URL, WHITE, cry16, cry16_to_rgb, font, page, text
 import music2026 as M
 
-TESTSET = 23
+TESTSET = 24
 RED = (255, 90, 80)
 CASE = (45, 45, 60)                                      # the controller
 PALETTE = [(0, 0, 0)] + [tuple(int(z * f) for z in c) for c, F in ((WHITE, (1, .66, .33)), (GOLD, (1, .66, .33)), (CYAN, (1, .66, .33)), (GREY, (1, .5)), (RED, (1, .6))) for f in F] + [CASE, (110, 110, 125)]
@@ -117,7 +117,7 @@ def credits(g):
              ('k', '+', 'The spinner on the options menu'), ('k', '+', 'The level number at the bottom right, away from the warp pyramids'),
              ('k', '+', 'Clearer menu names, and a faster camera "Tempest 3026"'),
              ('k', '+', 'The six unused songs of 1993'),
-             ('h', 'Suggested by a user'), ('p', 'who found where the camera "Tempest 3026" snapped and shook, and suggested fixing it.')], y=43)
+             ('h', 'Suggested by Duke Mookem'), ('p', 'who found where the camera "Tempest 3026" snapped and shook, and where it was slow.')], y=43)
     text(g, 160, 189, 'The artists of the other songs are on the page "Music".', 9.5, GREY, mid=True)
 
 
@@ -218,7 +218,7 @@ PAGES = [
         ('w', 16), ('k', '+', 'A Jaguar with a cartridge that takes 6 MB games, a MiSTer, or an emulator'), ('k', '+', 'A second controller for the two-player games'),
         ('k', '+', 'A spinner, if you have one, and a controller in port 2 to enter initials'), ('k', '+', 'A phone, to try the QR codes'),
         ('h', 'Which file'), ('p', 'The normal ROM for real games. The test ROM has infinite lives and offers all levels, from 99 down, but never reaches Game Over.'),
-        ('h', 'Tested so far'), ('p', f'Set 22 works on a MiSTer and on a real Jaguar. You have set {TESTSET}: please look at what changed since.')]),
+        ('h', 'Tested so far'), ('p', f'Set 23 works on a MiSTer, set 22 on a real Jaguar. You have set {TESTSET}: please look at what changed since.')]),
     ('Testing: what to try', [
         ('w', 16), ('k', '1', 'Level map: are all three cards complete and quick to change?'), ('k', '2', 'Pause each game and press C. Is it the right help? Does the game go on well?'),
         ('k', '3', 'Do all songs on the music page sound right?'), ('k', '4', 'Camera "Tempest 3026": smooth at corners? Fast enough with a spinner? In the test ROM, Option changes it in play.'),

@@ -19,6 +19,6 @@ helpsets:                              ; first page and number of pages: menu, T
         dc.w 25,7
         dc.w 32,8
         dc.w 40,2
-helptab equ $BAB4D4               ; the three parts of each page
+helptab equ $BAB5C4               ; the three parts of each page
 mustab: dc.b 1,5,2,6,7,3,4,9,10,11,12,13,14,15,16,17,18,19,20
         .even

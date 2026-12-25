@@ -509,6 +509,7 @@ tinkkey:
         blt tkcam1
         moveq #0,d0
 tkcam1: move d0,camsm
+        clr.l camptab              ; work the angles out again
         lea tkcamt,a0
         mulu #3,d0                 ; 18 bytes each
         add.l d0,a0
@@ -524,11 +525,36 @@ tkcamt: dc.b "camera 7 lanes",0,0,0,0
 tkcam2: clr camkey
 tkcam3:
     .endif
+    .if FEEDBACK
+; * with # is the reset, and one of them is always down first. So one alone counts when it is let go, and only if the
+; other was not pressed in the meantime.
+        move.l d0,d1
+        and.l #$10001,d1
+        beq tkup
+        btst #0,d1
+        beq tkdn1
+        or #1,keywait
+tkdn1:  btst #16,d1
+        beq tkorig
+        or #2,keywait
+        bra tkorig
+tkup:   move keywait,d1
+        beq tkorig
+        clr keywait
+        tst z                      ; the reset is under way
+        bne tkorig
+        subq #1,d1
+        beq tkhit
+        subq #1,d1
+        beq tkstar
+        bra tkorig
+    .else
         btst #0,d0                 ; keypad #
         bne tkhit
     .if METER
         btst #16,d0                ; keypad * (alone; * with # is the game's reset)
         bne tkstar
+    .endif
     .endif
 tkorig: and.l #$10,d0              ; the test the jsr replaced
         rts
@@ -690,6 +716,9 @@ lvlhead: dc.b "LEVEL "
 newgame:
         clr bolev3                 ; the clr the jsr replaced
         clr.l playtime
+    .if FEEDBACK
+        clr keywait
+    .endif
         rts
 ; *******************************************************************
 ; overtime: replaces 'clr.l pongz' in 'gameover': the final time, once, on
