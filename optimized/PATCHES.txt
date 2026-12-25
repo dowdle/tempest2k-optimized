@@ -54,8 +54,8 @@ How to apply
       https://github.com/Sappharad/MultiPatch/releases
 
   Checked 2026-12-25: all ten patches give exactly the checksums above, applied with the tool that made
-  them (tools/mkpatch.py). The patches of set 22 were also checked with ROM Patcher JS 3.0 and Flips v198
-  (Linux); these have not been yet. MultiPatch was never tested (no Mac).
+  them (tools/mkpatch.py). tempest-2026-6MB.bps was also applied with ROM Patcher JS. The patches of set 22
+  were checked with ROM Patcher JS 3.0 and Flips v198 (Linux). MultiPatch was never tested (no Mac).
   The BPS patch checks the ROM's CRC32 first and refuses a different dump. An IPS patcher
   does not check: make sure the CRC32 above matches, or the result will not run.
 
